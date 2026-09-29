@@ -58,6 +58,12 @@ const router = createRouter({
       component: () => import('../views/Preparar.vue'),
       meta: { requiresAuth: true, roles: ['Admin', 'Referente', 'Preparador', 'Colaborador'] },
     },
+    {
+      path: '/logs-armado-pedidos',
+      name: 'logs-armado-pedidos',
+      component: () => import('../views/LogArmadoPedidos.vue'),
+      meta: { requiresAuth: true, roles: ['Admin', 'Referente', 'Preparador', 'Colaborador', 'Usuario'] },
+    },
 
 
 

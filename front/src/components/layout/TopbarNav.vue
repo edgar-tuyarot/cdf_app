@@ -2,12 +2,9 @@
 import { computed, ref, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/auth'
-import { useTheme } from '../../composables/useTheme'
-
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
-const { isDarkMode, toggleTheme } = useTheme()
 
 const activeDropdown = ref(null)
 const activeSubmenu = ref(null)
@@ -65,10 +62,15 @@ const groups = [
     name: 'Pedidos',
     icon: 'ph-shopping-cart',
     items: [
-      { name: 'Preparar', path: '/preparar', icon: 'ph-hourglass', roles: ['Admin', 'Referente', 'Preparador', 'Colaborador'] },
-      { name: 'Ver Todos', path: '/pedidos', icon: 'ph-shopping-cart', roles: ['Admin', 'Referente', 'Preparador', 'Colaborador'] },
-      { name: 'Cargar Pedido', path: '/crear-pedido-sucursal', icon: 'ph-file-plus', roles: ['Admin', 'Referente', 'Preparador', 'Feteador', 'Envasador'] },
-      { name: 'Demanda Pendiente', path: '/demanda-pendiente', icon: 'ph-clipboard-text', roles: ['Admin', 'Referente', 'Preparador', 'Colaborador', 'Usuario'] }
+      { name: 'Hacer Pedido', path: '/crear-pedido-sucursal', icon: 'ph-file-plus', roles: ['Admin', 'Referente', 'Preparador', 'Feteador', 'Envasador', 'Sucursal', 'Usuario'] },
+      { divider: true },
+      { name: 'Ver Pendientes', path: '/pedidos?estado=pendientes', icon: 'ph-clock-countdown', roles: ['Admin', 'Referente', 'Preparador', 'Colaborador', 'Sucursal', 'Usuario'] },
+      { name: 'Ver Historicos', path: '/pedidos?estado=historicos', icon: 'ph-archive', roles: ['Admin', 'Referente', 'Preparador', 'Colaborador', 'Sucursal', 'Usuario'] },
+      { divider: true },
+      { name: 'Preparar Pedido', path: '/preparar', icon: 'ph-hourglass', roles: ['Admin', 'Referente', 'Preparador', 'Colaborador'] },
+      { name: 'Demanda Pendiente', path: '/demanda-pendiente', icon: 'ph-clipboard-text', roles: ['Admin', 'Referente', 'Preparador', 'Colaborador', 'Usuario'] },
+      { divider: true },
+      { name: 'Logs de Preparaciones', path: '/logs-armado-pedidos', icon: 'ph-list-checks', roles: ['Admin', 'Referente', 'Preparador', 'Colaborador', 'Usuario'] }
     ]
   },
   {
@@ -99,6 +101,7 @@ const menuGroups = computed(() => {
       }
       return item
     }).filter(item => {
+      if (item.divider) return true
       if (item.children) return item.children.length > 0
       return authStore.hasPermission(item.path, item.roles)
     })
@@ -107,7 +110,7 @@ const menuGroups = computed(() => {
       ...group,
       items: filteredItems
     }
-  }).filter(group => group.items.length > 0)
+  }).filter(group => group.items.some(item => !item.divider))
 })
 
 const isColaborador = computed(() => authStore.user?.rol?.toLowerCase() === 'colaborador')
@@ -141,6 +144,15 @@ const handleLogout = () => {
 
 const isActive = (path) => {
   if (!path) return false
+  if (path.includes('?')) {
+    const [pathname, queryString] = path.split('?')
+    const urlParams = new URLSearchParams(queryString)
+    if (route.path !== pathname) return false
+    for (const [key, val] of urlParams.entries()) {
+      if (route.query[key] !== val) return false
+    }
+    return true
+  }
   if (path === '/') return route.path === '/'
   return route.path === path || (route.path.startsWith(path + '/') && path !== '/')
 }
@@ -209,11 +221,18 @@ onUnmounted(() => {
           <!-- Menú desplegable dropdown -->
           <transition name="dropdown-fade">
             <div v-show="activeDropdown === group.name" class="dropdown-menu">
-              <template v-for="item in group.items" :key="item.name">
+              <template v-for="(item, idx) in group.items" :key="item.name || ('divider-' + idx)">
                 
+                <!-- Separador / Divisor -->
+                <div 
+                  v-if="item.divider" 
+                  class="dropdown-divider"
+                  style="height: 1px; background: var(--bevel-dark); margin: 0.35rem 0.5rem; opacity: 0.6;"
+                ></div>
+
                 <!-- Ítem Directo -->
                 <div 
-                  v-if="!item.children"
+                  v-else-if="!item.children"
                   class="dropdown-item"
                   :class="{ active: isActive(item.path) }"
                   @click="navigateTo(item.path)"
@@ -275,16 +294,7 @@ onUnmounted(() => {
           <span class="user-role">({{ authStore.user.rol }})</span>
         </div>
 
-        <!-- Toggle Tema (Claro / Oscuro) -->
-        <button 
-          type="button" 
-          @click="toggleTheme" 
-          class="theme-toggle-btn" 
-          :title="isDarkMode ? 'Cambiar a Modo Claro' : 'Cambiar a Modo Oscuro'"
-        >
-          <i class="ph" :class="isDarkMode ? 'ph-sun-dim' : 'ph-moon-stars'"></i>
-          <span class="theme-toggle-text">{{ isDarkMode ? 'Claro' : 'Oscuro' }}</span>
-        </button>
+
 
         <button @click="handleLogout" class="logout-btn" title="Cerrar sesión en CDF Gestión">
           <i class="ph ph-sign-out"></i>
@@ -308,10 +318,16 @@ onUnmounted(() => {
               <span>{{ group.name }}</span>
             </div>
             <div class="mobile-group-items">
-              <template v-for="item in group.items" :key="'mob-item-' + item.name">
+              <template v-for="(item, idx) in group.items" :key="'mob-item-' + (item.name || ('divider-' + idx))">
                 
                 <div 
-                  v-if="!item.children"
+                  v-if="item.divider" 
+                  class="mobile-divider"
+                  style="height: 1px; background: var(--bevel-dark); margin: 0.35rem 0.5rem; opacity: 0.6;"
+                ></div>
+
+                <div 
+                  v-else-if="!item.children"
                   class="mobile-item"
                   :class="{ active: isActive(item.path) }"
                   @click="navigateTo(item.path)"
@@ -538,11 +554,11 @@ onUnmounted(() => {
   top: -4px;
   left: 100%;
   min-width: 190px;
-  background: #ffffff;
-  color: #0f172a;
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.25), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border: 1.5px solid var(--bevel-dark);
+  border-radius: 4px;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
   padding: 0.4rem 0;
   z-index: 1200;
 }
@@ -739,29 +755,5 @@ onUnmounted(() => {
   font-weight: 800;
   font-size: 0.8rem;
   cursor: pointer;
-}
-
-.theme-toggle-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  height: 32px;
-  padding: 0 0.7rem;
-  background: rgba(255, 255, 255, 0.1);
-  color: #f3f4f6;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: var(--border-radius-md) !important;
-  font-size: 0.78rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  white-space: nowrap;
-}
-
-.theme-toggle-btn:hover {
-  background: rgba(255, 255, 255, 0.2);
-  border-color: rgba(255, 255, 255, 0.4);
-  color: #ffffff;
 }
 </style>

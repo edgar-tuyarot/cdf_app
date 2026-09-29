@@ -511,33 +511,33 @@ onMounted(() => {
 }
 
 .status-expired {
-  background: #ffebe9 !important;
-  color: #c9241b !important;
-  border: 1px solid #ff8885 !important;
+  background: rgba(239, 68, 68, 0.2) !important;
+  color: #f87171 !important;
+  border: 1px solid #ef4444 !important;
 }
 
 .status-today {
-  background: #fff3c4 !important;
-  color: #856404 !important;
-  border: 1px solid #ffebaa !important;
+  background: rgba(245, 158, 11, 0.2) !important;
+  color: #fbbf24 !important;
+  border: 1px solid #f59e0b !important;
 }
 
 .status-warning {
-  background: #fff3c4 !important;
-  color: #856404 !important;
-  border: 1px solid #ffebaa !important;
+  background: rgba(245, 158, 11, 0.2) !important;
+  color: #fbbf24 !important;
+  border: 1px solid #f59e0b !important;
 }
 
 .status-approaching {
-  background: #e6f0ff !important;
-  color: #004085 !important;
-  border: 1px solid #b8daff !important;
+  background: rgba(56, 189, 248, 0.2) !important;
+  color: #38bdf8 !important;
+  border: 1px solid #0284c7 !important;
 }
 
 .status-safe {
-  background: #e6f4ea !important;
-  color: #137333 !important;
-  border: 1px solid #ceead6 !important;
+  background: rgba(34, 197, 94, 0.2) !important;
+  color: #4ade80 !important;
+  border: 1px solid #16a34a !important;
 }
 
 .vencimientos-table tbody tr:hover {
@@ -545,6 +545,6 @@ onMounted(() => {
 }
 
 .clickable-row:hover {
-  background-color: rgba(37, 99, 235, 0.05) !important;
+  background-color: rgba(56, 189, 248, 0.12) !important;
 }
 </style>

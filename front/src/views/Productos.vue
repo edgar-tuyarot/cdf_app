@@ -568,11 +568,11 @@
           <div class="win-dialog-body" style="padding: 1.25rem; display: flex; flex-direction: column; gap: 0.9rem; overflow-y: auto; flex: 1;">
             
             <!-- Banner Informativo -->
-            <div style="background: #fffbeb; border: 1.5px solid #fde68a; border-radius: 4px; padding: 0.75rem 1rem; color: #92400e; font-size: 0.84rem; display: flex; gap: 0.6rem; align-items: flex-start; line-height: 1.45;">
-              <i class="ph ph-info" style="font-size: 1.3rem; flex-shrink: 0; color: #d97706; margin-top: 2px;"></i>
+            <div style="background: rgba(245, 158, 11, 0.15); border: 1.5px solid #d97706; border-radius: 4px; padding: 0.75rem 1rem; color: #fde68a; font-size: 0.84rem; display: flex; gap: 0.6rem; align-items: flex-start; line-height: 1.45;">
+              <i class="ph ph-info" style="font-size: 1.3rem; flex-shrink: 0; color: #fbbf24; margin-top: 2px;"></i>
               <div>
                 Durante la sincronización con BlockWMS se encontraron <strong>{{ productosNoEncontradosBlock.length }} productos con stock</strong> en el depósito que <strong>no están registrados en la base de datos</strong> de la aplicación.
-                <div style="margin-top: 0.25rem; color: #78350f;">
+                <div style="margin-top: 0.25rem; color: #fef08a;">
                   Podés agregarlos directamente al catálogo usando el botón <strong>"+ Crear"</strong> en cada fila o exportar la lista a Excel.
                 </div>
               </div>

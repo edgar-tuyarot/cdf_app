@@ -30,8 +30,9 @@ export const useAuthStore = defineStore('auth', () => {
     if (!userRole) return false
     if (userRole === 'admin') return true // Admin siempre tiene acceso total
 
-    // Normalizar ruta (remover barra inicial y pasar a minúsculas)
-    const viewName = viewPath.replace(/^\//, '').toLowerCase()
+    // Normalizar ruta (remover barra inicial, query params y pasar a minúsculas)
+    const cleanPath = (viewPath || '').split('?')[0]
+    const viewName = cleanPath.replace(/^\//, '').toLowerCase()
 
     // Buscar el permiso configurado explícitamente en la base de datos
     const perm = permissions.value.find(

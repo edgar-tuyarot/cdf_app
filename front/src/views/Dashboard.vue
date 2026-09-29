@@ -322,42 +322,42 @@ onMounted(cargarDatos)
           <h3 class="card-title"><i class="ph ph-activity text-accent mr-1"></i>Resumen Operativo de Hoy</h3>
         </div>
         <div class="stats-grid" style="margin-top: 0.5rem; gap: 0.75rem;">
-          <div class="card stat-card" style="border-left-color: #16a34a; background: #f0fdf4;">
-            <span class="stat-label" style="color: #15803d;">Ingresos de Hoy</span>
-            <span class="stat-value" style="font-size: 1.4rem;">
+          <div class="card stat-card" style="border-left-color: #16a34a; background: var(--bg-secondary);">
+            <span class="stat-label" style="color: #4ade80;">Ingresos de Hoy</span>
+            <span class="stat-value" style="font-size: 1.4rem; color: var(--text-primary);">
               {{ (actividadReciente.resumenHoy?.ingresosKilos || 0).toFixed(2) }} <small style="font-size:0.6em; color:var(--text-muted);">Kg</small>
             </span>
-            <span class="stat-unit" style="color: #16a34a; font-weight: bold;">
+            <span class="stat-unit" style="color: #4ade80; font-weight: bold;">
               {{ actividadReciente.resumenHoy?.ingresosPiezas || 0 }} piezas
             </span>
           </div>
 
-          <div class="card stat-card" style="border-left-color: #dc2626; background: #fef2f2;">
-            <span class="stat-label" style="color: #b91c1c;">Egresos de Hoy</span>
-            <span class="stat-value" style="font-size: 1.4rem;">
+          <div class="card stat-card" style="border-left-color: #dc2626; background: var(--bg-secondary);">
+            <span class="stat-label" style="color: #f87171;">Egresos de Hoy</span>
+            <span class="stat-value" style="font-size: 1.4rem; color: var(--text-primary);">
               {{ (actividadReciente.resumenHoy?.egresosKilos || 0).toFixed(2) }} <small style="font-size:0.6em; color:var(--text-muted);">Kg</small>
             </span>
-            <span class="stat-unit" style="color: #dc2626; font-weight: bold;">
+            <span class="stat-unit" style="color: #f87171; font-weight: bold;">
               {{ actividadReciente.resumenHoy?.egresosPiezas || 0 }} piezas
             </span>
           </div>
 
-          <div class="card stat-card" style="border-left-color: #2563eb; background: #eff6ff;">
-            <span class="stat-label" style="color: #1d4ed8;">Procesos de Hoy</span>
-            <span class="stat-value" style="font-size: 1.4rem;">
+          <div class="card stat-card" style="border-left-color: #2563eb; background: var(--bg-secondary);">
+            <span class="stat-label" style="color: #60a5fa;">Procesos de Hoy</span>
+            <span class="stat-value" style="font-size: 1.4rem; color: var(--text-primary);">
               {{ (actividadReciente.resumenHoy?.procesosKilos || 0).toFixed(2) }} <small style="font-size:0.6em; color:var(--text-muted);">Kg</small>
             </span>
-            <span class="stat-unit" style="color: #2563eb; font-weight: bold;">
+            <span class="stat-unit" style="color: #60a5fa; font-weight: bold;">
               Feteado / Envasado
             </span>
           </div>
 
-          <div class="card stat-card" style="border-left-color: #d97706; background: #fffbeb;">
-            <span class="stat-label" style="color: #a16207;">Ajustes y Conversiones</span>
-            <span class="stat-value" style="font-size: 1.4rem;">
+          <div class="card stat-card" style="border-left-color: #d97706; background: var(--bg-secondary);">
+            <span class="stat-label" style="color: #fbbf24;">Ajustes y Conversiones</span>
+            <span class="stat-value" style="font-size: 1.4rem; color: var(--text-primary);">
               {{ ((actividadReciente.resumenHoy?.ajustesKilos || 0) + (actividadReciente.resumenHoy?.conversionesKilos || 0)).toFixed(2) }} <small style="font-size:0.6em; color:var(--text-muted);">Kg</small>
             </span>
-            <span class="stat-unit" style="color: #d97706; font-weight: bold;">
+            <span class="stat-unit" style="color: #fbbf24; font-weight: bold;">
               Modificaciones
             </span>
           </div>
@@ -749,10 +749,10 @@ onMounted(cargarDatos)
 .kpi-value { font-size: 1.5rem; font-weight: 800; line-height: 1.1; color: var(--text-primary); }
 .kpi-value small { font-size: 0.7rem; font-weight: 600; color: var(--text-muted); }
 
-.kpi-green  { background: #f0fdf4; border-color: #bbf7d0; }
-.kpi-blue   { background: #eff6ff; border-color: #bfdbfe; }
-.kpi-red    { background: #fef2f2; border-color: #fecaca; }
-.kpi-orange { background: #fffbeb; border-color: #fde68a; }
+.kpi-green  { background: rgba(34, 197, 94, 0.12); border-color: rgba(34, 197, 94, 0.3); }
+.kpi-blue   { background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.3); }
+.kpi-red    { background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.3); }
+.kpi-orange { background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.3); }
 
 /* ─── Sección de tablas en fila ────────────────────── */
 .tables-row {

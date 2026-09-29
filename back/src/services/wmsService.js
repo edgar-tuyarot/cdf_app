@@ -2015,7 +2015,7 @@ const obtenerOrdenesIngresoWMS = async (filtros = {}, opts = {}) => {
     if (!ordersMap.has(ordenCodigo)) {
       ordersMap.set(ordenCodigo, {
         orden: ordenCodigo,
-        codigoOrdenErp: String(row.codigo_ordenes_erp || row.documento || row.codigo_ordenes_documentos || ordenCodigo || '-').trim(),
+        codigoOrdenErp: String(row.codigo_ordenes_erp || '').trim() || '-',
         fechaCierre: String(row.fecha_cierre || row.fecha_alta || '-').trim(),
         proveedor: String(row.cliente_proveedor || row.proveedor || '-').trim(),
         documento: String(row.documento || row.codigo_ordenes_documentos || '-').trim(),
@@ -2033,6 +2033,7 @@ const obtenerOrdenesIngresoWMS = async (filtros = {}, opts = {}) => {
       codigo: String(row.codigo_productos || row.codigo_productos_VIS_ || '-').trim(),
       producto: String(row.producto || row.producto_VIS_ || '-').trim(),
       lote: String(row.lote_VIS_ || row.lote || '-').trim(),
+      vencimiento: String(row.fecha_vencimiento_VIS_ || row.fecha_vencimiento || '').trim(),
       recibida: parseFloat(recibida.toFixed(3)),
       esperada: parseFloat(esperada.toFixed(3)),
       ubicacion: String(row.ubicacion_origen || row.Ubicación_VIS_ || '-').trim()

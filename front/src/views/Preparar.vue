@@ -429,7 +429,7 @@
           <div 
             v-if="currentBarcodeItem" 
             @click="nextBarcode"
-            style="background: #ffffff; border: 3px solid #0284c7; border-radius: 10px; padding: 1.75rem 1.5rem; cursor: pointer; user-select: none; transition: transform 0.1s, box-shadow 0.1s; box-shadow: 0 4px 12px rgba(0,0,0,0.1); position: relative;"
+            style="background: var(--bg-secondary); border: 2px solid #0284c7; border-radius: 10px; padding: 1.75rem 1.5rem; cursor: pointer; user-select: none; transition: transform 0.1s, box-shadow 0.1s; box-shadow: 0 4px 12px rgba(0,0,0,0.3); position: relative;"
             title="¡Haz clic aquí para avanzar al siguiente producto!"
           >
             <!-- Indicator Badge -->
@@ -439,13 +439,13 @@
 
             <!-- Código del Producto (Code 128) -->
             <div style="display: flex; justify-content: center; align-items: center; gap: 1.5rem; flex-wrap: wrap; margin-top: 0.25rem;">
-              <div style="font-size: 1.15rem; font-weight: 900; color: #475569; letter-spacing: 0.05em; text-transform: uppercase;">
-                CÓDIGO PRODUCTO: <span style="color: #0284c7; font-family: monospace; font-size: 1.4rem;">{{ currentBarcodeItem.codigo }}</span>
+              <div style="font-size: 1.15rem; font-weight: 900; color: var(--text-secondary); letter-spacing: 0.05em; text-transform: uppercase;">
+                CÓDIGO PRODUCTO: <span style="color: #38bdf8; font-family: monospace; font-size: 1.4rem;">{{ currentBarcodeItem.codigo }}</span>
               </div>
             </div>
 
             <!-- Nombre del Producto -->
-            <div style="font-size: 1.4rem; font-weight: 900; color: #0f172a; margin: 0.5rem 0 1.25rem 0; line-height: 1.2;">
+            <div style="font-size: 1.4rem; font-weight: 900; color: var(--text-primary); margin: 0.5rem 0 1.25rem 0; line-height: 1.2;">
               {{ currentBarcodeItem.nombre }}
             </div>
 
@@ -455,7 +455,7 @@
             </div>
 
             <!-- Cantidad Pedida -->
-            <div style="font-size: 1.1rem; font-weight: 900; color: #d97706; background: #fffbe6; padding: 0.4rem 1rem; border-radius: 6px; display: inline-block; border: 1px solid #fef08a;">
+            <div style="font-size: 1.1rem; font-weight: 900; color: #fbbf24; background: rgba(245, 158, 11, 0.15); padding: 0.4rem 1rem; border-radius: 6px; display: inline-block; border: 1px solid #d97706;">
               Cantidad Pedida: {{ currentBarcodeItem.cantidadDisplay }}
             </div>
           </div>
@@ -540,9 +540,11 @@
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { useAuthStore } from '../stores/auth'
 import { useWinDialog } from '../composables/useWinDialog'
 import { formatDate } from '../utils/dateFormat'
 
+const authStore = useAuthStore()
 const { winConfirm } = useWinDialog()
 
 const pedidos = ref([])
@@ -1037,14 +1039,21 @@ const openItemModal = (item) => {
   }
 }
 
-// Obtener nombre del usuario activo desde storage
+// Obtener nombre del usuario activo desde el store de autenticación o storage
 const getCurrentUserName = () => {
-  const userString = localStorage.getItem('usuario') || sessionStorage.getItem('usuario')
+  if (authStore.user) {
+    if (authStore.user.nombre) return authStore.user.nombre
+    if (authStore.user.usuario) return authStore.user.usuario
+    if (authStore.user.nombre_completo) return authStore.user.nombre_completo
+  }
+
+  const userString = localStorage.getItem('user') || sessionStorage.getItem('user') || localStorage.getItem('usuario') || sessionStorage.getItem('usuario')
   if (userString) {
     try {
       const u = JSON.parse(userString)
-      if (u && u.nombre) return u.nombre
-      if (u && u.usuario) return u.usuario
+      if (u && (u.nombre || u.usuario || u.nombre_completo)) {
+        return u.nombre || u.usuario || u.nombre_completo
+      }
     } catch (e) {
       if (typeof userString === 'string' && userString.trim()) return userString
     }

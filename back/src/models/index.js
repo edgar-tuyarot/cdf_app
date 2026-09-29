@@ -824,6 +824,47 @@ PedidoArmadoItem.belongsTo(Pedido, { foreignKey: 'id_pedido', as: 'Pedido' });
 Producto.hasMany(PedidoArmadoItem, { foreignKey: 'codigo_producto', as: 'ArmadoItemsProducto' });
 PedidoArmadoItem.belongsTo(Producto, { foreignKey: 'codigo_producto', as: 'Producto' });
 
+const LogArmadoPedido = sequelize.define('LogArmadoPedido', {
+  id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+  id_pedido: {
+    type: DataTypes.INTEGER,
+    allowNull: false,
+    references: { model: 'pedidos', key: 'id' }
+  },
+  codigo_pedido: { type: DataTypes.STRING(50), allowNull: true },
+  sucursal: { type: DataTypes.STRING(100), allowNull: true },
+  codigo_producto: {
+    type: DataTypes.STRING,
+    allowNull: false,
+    references: { model: 'productos', key: 'codigo' }
+  },
+  nombre_producto: { type: DataTypes.STRING, allowNull: true },
+  piezas: { type: DataTypes.INTEGER, defaultValue: 0 },
+  peso: { type: DataTypes.DECIMAL(10, 3), defaultValue: 0 },
+  fraccion: { type: DataTypes.DECIMAL(10, 3), defaultValue: 0 },
+  sin_stock: { type: DataTypes.BOOLEAN, defaultValue: false },
+  no_envia: { type: DataTypes.BOOLEAN, defaultValue: false },
+  accion: { type: DataTypes.STRING(30), defaultValue: 'CARGA' }, // 'CARGA', 'MODIFICACION', 'REEMPLAZO', 'LIBERADO'
+  usuario: { type: DataTypes.STRING, allowNull: false, defaultValue: 'Sistema' },
+  id_ubicacion: { type: DataTypes.INTEGER, allowNull: true },
+  fecha: { type: DataTypes.DATE, defaultValue: DataTypes.NOW }
+}, {
+  tableName: 'log_armado_pedidos',
+  timestamps: false,
+  indexes: [
+    { fields: ['id_pedido'] },
+    { fields: ['codigo_producto'] },
+    { fields: ['usuario'] },
+    { fields: ['fecha'] }
+  ]
+});
+
+// Relaciones LogArmadoPedido
+Pedido.hasMany(LogArmadoPedido, { foreignKey: 'id_pedido', as: 'LogsArmado', onDelete: 'CASCADE' });
+LogArmadoPedido.belongsTo(Pedido, { foreignKey: 'id_pedido', as: 'Pedido' });
+Producto.hasMany(LogArmadoPedido, { foreignKey: 'codigo_producto', as: 'LogsArmadoProducto' });
+LogArmadoPedido.belongsTo(Producto, { foreignKey: 'codigo_producto', as: 'Producto' });
+
 
 // Relaciones SucursalProductoPermiso
 Sucursal.hasMany(SucursalProductoPermiso, { foreignKey: 'id_sucursal', as: 'ProductoPermisos', onDelete: 'CASCADE' });
@@ -1217,6 +1258,12 @@ const Registro = sequelize.define('Registro', {
           console.log('[Migration] Columna "wms_datos_items" agregada a "pedidos".');
         }
       }
+      try {
+        await LogArmadoPedido.sync();
+        console.log('[Migration] Tabla "log_armado_pedidos" verificada / sincronizada.');
+      } catch (e) {
+        console.error('[Migration] Error al verificar tabla "log_armado_pedidos":', e);
+      }
     } catch (e) {
       console.error('[Migration] Error al verificar columnas WMS en pedidos:', e);
     }
@@ -1247,6 +1294,7 @@ module.exports = {
   PedidoSinStock,
   LogConversion,
   PedidoArmadoItem,
+  LogArmadoPedido,
   SucursalProductoPermiso,
   SucursalProductoStockObjetivo,
   RolPermiso,

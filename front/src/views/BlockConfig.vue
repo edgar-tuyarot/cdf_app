@@ -33,34 +33,34 @@
         </div>
 
         <!-- VISTA DE SESIÓN ACTIVA (Logueado) -->
-        <div v-if="wmsSession" class="p-3 bg-light rounded border mb-3">
+        <div v-if="wmsSession" class="p-3 rounded border mb-3" style="background: var(--bg-secondary); border-color: var(--bevel-dark) !important;">
           <h5 class="fw-bold mb-3" style="color: var(--text-primary); display: flex; align-items: center; gap: 0.4rem;">
             <i class="ph ph-user-circle-gear text-blue" style="font-size: 1.3rem;"></i>
             Datos de la Sesión Guardada en Navegador
           </h5>
 
           <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
-            <div style="background: #fff; padding: 0.75rem; border: 1px solid #cbd5e1;">
+            <div style="background: var(--bg-window); padding: 0.75rem; border: 1.5px solid var(--bevel-dark); border-radius: 4px;">
               <span style="font-size: 0.75rem; color: var(--text-muted); display: block; text-transform: uppercase; font-weight: bold;">Logueado como</span>
               <strong style="font-size: 1rem; color: var(--text-primary);">{{ wmsSession.usuario }}</strong>
             </div>
 
-            <div style="background: #fff; padding: 0.75rem; border: 1px solid #cbd5e1;">
+            <div style="background: var(--bg-window); padding: 0.75rem; border: 1.5px solid var(--bevel-dark); border-radius: 4px;">
               <span style="font-size: 0.75rem; color: var(--text-muted); display: block; text-transform: uppercase; font-weight: bold;">Servidor Host</span>
               <strong style="font-size: 0.9rem; color: var(--text-primary); font-family: monospace;">{{ wmsSession.host }}</strong>
             </div>
 
-            <div style="background: #fff; padding: 0.75rem; border: 1px solid #cbd5e1;">
+            <div style="background: var(--bg-window); padding: 0.75rem; border: 1.5px solid var(--bevel-dark); border-radius: 4px;">
               <span style="font-size: 0.75rem; color: var(--text-muted); display: block; text-transform: uppercase; font-weight: bold;">ID de Sitio / Site</span>
               <strong style="font-size: 0.95rem; color: var(--text-primary); font-family: monospace;">{{ wmsSession.siteId }}</strong>
-              <div v-if="wmsSession.siteNombre" style="font-size: 0.75rem; color: #16a34a; font-weight: bold; margin-top: 2px;">
+              <div v-if="wmsSession.siteNombre" style="font-size: 0.75rem; color: #4ade80; font-weight: bold; margin-top: 2px;">
                 {{ wmsSession.siteNombre }}
               </div>
             </div>
 
-            <div style="background: #fff; padding: 0.75rem; border: 1px solid #cbd5e1;">
+            <div style="background: var(--bg-window); padding: 0.75rem; border: 1.5px solid var(--bevel-dark); border-radius: 4px;">
               <span style="font-size: 0.75rem; color: var(--text-muted); display: block; text-transform: uppercase; font-weight: bold;">Cookie PHPSESSID</span>
-              <strong style="font-size: 0.82rem; color: #2563eb; font-family: monospace; word-break: break-all;">{{ wmsSession.sessionId }}</strong>
+              <strong style="font-size: 0.82rem; color: #38bdf8; font-family: monospace; word-break: break-all;">{{ wmsSession.sessionId }}</strong>
             </div>
           </div>
 

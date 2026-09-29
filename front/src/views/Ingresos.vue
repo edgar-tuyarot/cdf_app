@@ -811,7 +811,7 @@ const submitBatchIngreso = async () => {
   border: 1px solid var(--bevel-dark);
   border-radius: 0;
   font-size: 0.9rem;
-  background: #ffffff;
+  background: var(--bg-window);
   color: var(--text-primary);
   outline: none;
   transition: border-color 0.15s, box-shadow 0.15s;
@@ -819,14 +819,15 @@ const submitBatchIngreso = async () => {
 
 .grid-input:focus {
   border-color: var(--accent-primary);
-  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+  box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.2);
 }
 
 .grid-input-sm {
   padding: 0.2rem 0.4rem;
   border: 1px solid var(--bevel-dark);
   border-radius: 0;
-  background: #f8fafc;
+  background: var(--bg-window);
+  color: var(--text-primary);
 }
 
 .btn-inline-bulto {
@@ -850,12 +851,12 @@ const submitBatchIngreso = async () => {
 }
 
 .confirmed-row:hover {
-  background-color: var(--bevel-light) !important;
+  background-color: var(--table-hover-bg) !important;
 }
 
 .badge-date {
-  background: var(--bevel-dark);
-  color: white;
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
   padding: 2px 6px;
   border-radius: 0;
   font-size: 0.78rem;
@@ -884,14 +885,14 @@ const submitBatchIngreso = async () => {
 .nav-tabs-container {
   display: flex;
   gap: 0.35rem;
-  border-bottom: 2px solid var(--bevel-dark, #cbd5e1);
+  border-bottom: 2px solid var(--bevel-dark);
   padding-left: 0.25rem;
 }
 
 .nav-tab-btn {
-  background: var(--bg-window, #e2e8f0);
-  color: var(--text-secondary, #64748b);
-  border: 1px solid var(--bevel-dark, #cbd5e1);
+  background: var(--bg-primary);
+  color: var(--text-muted);
+  border: 1px solid var(--bevel-dark);
   border-bottom: none;
   border-radius: 0;
   padding: 0.55rem 1.15rem;
@@ -907,17 +908,17 @@ const submitBatchIngreso = async () => {
 }
 
 .nav-tab-btn:hover {
-  background: #f1f5f9;
-  color: var(--text-primary, #0f172a);
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
 }
 
 .nav-tab-btn.active {
-  background: #ffffff;
-  color: var(--accent-primary, #0b5394);
-  border-color: var(--accent-primary, #0b5394);
-  border-bottom: 2px solid #ffffff;
+  background: var(--bg-secondary);
+  color: var(--accent-primary);
+  border-color: var(--bevel-dark);
+  border-bottom: 2px solid var(--bg-secondary);
   font-weight: 800;
-  box-shadow: 0 -2px 5px rgba(0,0,0,0.06);
+  box-shadow: 0 -2px 5px rgba(0,0,0,0.2);
 }
 
 .nav-tab-badge {

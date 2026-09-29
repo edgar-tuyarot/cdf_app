@@ -66,10 +66,15 @@ const groups = [
     name: 'Pedidos',
     icon: 'ph-shopping-cart',
     items: [
-      { name: 'Preparar', path: '/preparar', icon: 'ph-hourglass', roles: ['Admin', 'Referente', 'Preparador', 'Colaborador'] },
-      { name: 'Ver Todos', path: '/pedidos', icon: 'ph-shopping-cart', roles: ['Admin', 'Referente', 'Preparador', 'Colaborador'] },
-      { name: 'Cargar Pedido', path: '/crear-pedido-sucursal', icon: 'ph-file-plus', roles: ['Admin', 'Referente', 'Preparador', 'Feteador', 'Envasador'] },
-      { name: 'Demanda Pendiente', path: '/demanda-pendiente', icon: 'ph-clipboard-text', roles: ['Admin', 'Referente', 'Preparador', 'Colaborador', 'Usuario'] }
+      { name: 'Hacer Pedido', path: '/crear-pedido-sucursal', icon: 'ph-file-plus', roles: ['Admin', 'Referente', 'Preparador', 'Feteador', 'Envasador', 'Sucursal', 'Usuario'] },
+      { divider: true },
+      { name: 'Ver Pendientes', path: '/pedidos?estado=pendientes', icon: 'ph-clock-countdown', roles: ['Admin', 'Referente', 'Preparador', 'Colaborador', 'Sucursal', 'Usuario'] },
+      { name: 'Ver Historicos', path: '/pedidos?estado=historicos', icon: 'ph-archive', roles: ['Admin', 'Referente', 'Preparador', 'Colaborador', 'Sucursal', 'Usuario'] },
+      { divider: true },
+      { name: 'Preparar Pedido', path: '/preparar', icon: 'ph-hourglass', roles: ['Admin', 'Referente', 'Preparador', 'Colaborador'] },
+      { name: 'Demanda Pendiente', path: '/demanda-pendiente', icon: 'ph-clipboard-text', roles: ['Admin', 'Referente', 'Preparador', 'Colaborador', 'Usuario'] },
+      { divider: true },
+      { name: 'Logs de Preparaciones', path: '/logs-armado-pedidos', icon: 'ph-list-checks', roles: ['Admin', 'Referente', 'Preparador', 'Colaborador', 'Usuario'] }
     ]
   },
   {
@@ -87,6 +92,21 @@ const groups = [
   }
 ]
 
+const isActive = (path) => {
+  if (!path) return false
+  if (path.includes('?')) {
+    const [pathname, queryString] = path.split('?')
+    const urlParams = new URLSearchParams(queryString)
+    if (route.path !== pathname) return false
+    for (const [key, val] of urlParams.entries()) {
+      if (route.query[key] !== val) return false
+    }
+    return true
+  }
+  if (path === '/') return route.path === '/'
+  return route.path === path || (route.path.startsWith(path + '/') && path !== '/')
+}
+
 // Determinar qué grupo debe estar abierto inicialmente basado en la ruta activa
 const getInitialOpenState = () => {
   const state = {}
@@ -97,8 +117,8 @@ const getInitialOpenState = () => {
   // Buscar qué grupo tiene la ruta activa
   for (const group of groups) {
     const hasActiveItem = group.items.some(item => {
-      if (item.path === '/') return route.path === '/'
-      return route.path === item.path || (route.path.startsWith(item.path + '/') && item.path !== '/')
+      if (item.children) return item.children.some(c => isActive(c.path))
+      return isActive(item.path)
     })
     if (hasActiveItem) {
       state[group.name] = true
@@ -129,11 +149,11 @@ const toggleGroup = (groupName) => {
 }
 
 // Mantener sincronizado el acordeón si la ruta cambia de forma externa
-watch(() => route.path, (newPath) => {
+watch(() => route.fullPath, () => {
   for (const group of groups) {
     const hasActiveItem = group.items.some(item => {
-      if (item.path === '/') return newPath === '/'
-      return newPath === item.path || (newPath.startsWith(item.path + '/') && item.path !== '/')
+      if (item.children) return item.children.some(c => isActive(c.path))
+      return isActive(item.path)
     })
     if (hasActiveItem) {
       Object.keys(openGroups.value).forEach(key => {
@@ -158,6 +178,7 @@ const menuGroups = computed(() => {
       }
       return item
     }).filter(item => {
+      if (item.divider) return true
       if (item.children) return item.children.length > 0
       return authStore.hasPermission(item.path, item.roles)
     })
@@ -165,18 +186,12 @@ const menuGroups = computed(() => {
       ...group,
       items: filteredItems
     }
-  }).filter(group => group.items.length > 0) // Omitir el grupo si no contiene ítems visibles
+  }).filter(group => group.items.some(item => !item.divider)) // Omitir el grupo si no contiene ítems visibles
 })
 
 const handleLogout = () => {
   authStore.logout()
   router.push('/login')
-}
-
-const isActive = (path) => {
-  if (!path) return false
-  if (path === '/') return route.path === '/'
-  return route.path === path || (route.path.startsWith(path + '/') && path !== '/')
 }
 </script>
 
@@ -206,39 +221,42 @@ const isActive = (path) => {
           
           <!-- Lista de Sub-ítems (Estilo Árbol de Carpetas Windows 98) -->
           <ul v-show="openGroups[group.name]" class="group-items">
-            <li v-for="item in group.items" :key="item.name">
-              <template v-if="!item.children">
-                <router-link 
-                  :to="item.path" 
-                  class="nav-link" 
-                  :class="{ active: isActive(item.path) }"
-                  @click="emit('close')"
-                >
-                  <i class="ph nav-icon" :class="item.icon"></i>
-                  <span class="nav-text">{{ item.name }}</span>
-                </router-link>
-              </template>
+            <template v-for="(item, idx) in group.items" :key="item.name || ('sidebar-divider-' + idx)">
+              <li v-if="item.divider" class="sidebar-divider" style="height: 1px; background: var(--bevel-dark); margin: 0.35rem 0.5rem; opacity: 0.6; list-style: none;"></li>
+              <li v-else>
+                <template v-if="!item.children">
+                  <router-link 
+                    :to="item.path" 
+                    class="nav-link" 
+                    :class="{ active: isActive(item.path) }"
+                    @click="emit('close')"
+                  >
+                    <i class="ph nav-icon" :class="item.icon"></i>
+                    <span class="nav-text">{{ item.name }}</span>
+                  </router-link>
+                </template>
 
-              <template v-else>
-                <div class="nav-parent-label" style="padding: 0.3rem 0.5rem; font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); display: flex; align-items: center; gap: 0.4rem; text-transform: uppercase;">
-                  <i class="ph nav-icon" :class="item.icon"></i>
-                  <span>{{ item.name }}</span>
-                </div>
-                <ul class="subgroup-items" style="list-style: none; padding: 0 0 0 0.8rem; margin: 0; display: flex; flex-direction: column; gap: 2px;">
-                  <li v-for="child in item.children" :key="child.path">
-                    <router-link 
-                      :to="child.path" 
-                      class="nav-link" 
-                      :class="{ active: isActive(child.path) }"
-                      @click="emit('close')"
-                    >
-                      <i class="ph nav-icon" :class="child.icon"></i>
-                      <span class="nav-text">{{ child.name }}</span>
-                    </router-link>
-                  </li>
-                </ul>
-              </template>
-            </li>
+                <template v-else>
+                  <div class="nav-parent-label" style="padding: 0.3rem 0.5rem; font-size: 0.72rem; font-weight: 700; color: var(--text-secondary); display: flex; align-items: center; gap: 0.4rem; text-transform: uppercase;">
+                    <i class="ph nav-icon" :class="item.icon"></i>
+                    <span>{{ item.name }}</span>
+                  </div>
+                  <ul class="subgroup-items" style="list-style: none; padding: 0 0 0 0.8rem; margin: 0; display: flex; flex-direction: column; gap: 2px;">
+                    <li v-for="child in item.children" :key="child.path">
+                      <router-link 
+                        :to="child.path" 
+                        class="nav-link" 
+                        :class="{ active: isActive(child.path) }"
+                        @click="emit('close')"
+                      >
+                        <i class="ph nav-icon" :class="child.icon"></i>
+                        <span class="nav-text">{{ child.name }}</span>
+                      </router-link>
+                    </li>
+                  </ul>
+                </template>
+              </li>
+            </template>
           </ul>
         </div>
       </div>

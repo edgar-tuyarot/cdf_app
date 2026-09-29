@@ -10,6 +10,7 @@ router.get('/promedio-sucursal', pedidosController.obtenerPromedioFraccionPorSuc
 router.get('/pendientes-stock', pedidosController.obtenerPendientesStock);
 router.get('/demanda-pendiente', pedidosController.obtenerDemandaUltimoPedido);
 router.get('/promedio-historico', pedidosController.obtenerPromedioHistorico);
+router.get('/logs-armado', pedidosController.obtenerLogsArmado);
 router.get('/:id', pedidosController.obtenerPedidoPorId);
 router.post('/', pedidosController.crearPedido);
 router.post('/upload', upload.single('file'), pedidosController.uploadExcel);

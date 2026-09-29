@@ -235,14 +235,12 @@
         <table class="win-table" style="min-width: 900px; width: 100%; border-collapse: collapse; font-family: 'Nunito', sans-serif;">
           <thead>
             <tr style="background: var(--bg-secondary); border-bottom: 2px solid var(--bevel-dark); font-size: 0.82rem; text-transform: uppercase;">
-              <th style="padding: 0.65rem 0.85rem; text-align: center; width: 11%; white-space: nowrap;">Nº Orden</th>
-              <th style="padding: 0.65rem 0.85rem; text-align: center; width: 11%; white-space: nowrap;">Fecha Cierre</th>
-              <th style="padding: 0.65rem 0.85rem; text-align: left; width: 20%;">Origen / Proveedor</th>
-              <th style="padding: 0.65rem 0.85rem; text-align: left; width: 18%;">Tipo Comprobante</th>
-              <th style="padding: 0.65rem 0.85rem; text-align: left; width: 14%;">Operador</th>
-              <th style="padding: 0.65rem 0.85rem; text-align: center; width: 12%; white-space: nowrap;">{{ columnaEstadoTitulo }}</th>
-              <th style="padding: 0.65rem 0.85rem; text-align: right; width: 10%; white-space: nowrap;">Recibido</th>
-              <th style="padding: 0.65rem 0.85rem; text-align: center; width: 6%; white-space: nowrap;">Acción</th>
+              <th style="padding: 0.65rem 0.85rem; text-align: center; width: 13%; white-space: nowrap;">Nº Orden</th>
+              <th style="padding: 0.65rem 0.85rem; text-align: center; width: 14%; white-space: nowrap;">Nº Orden ERP</th>
+              <th style="padding: 0.65rem 0.85rem; text-align: center; width: 13%; white-space: nowrap;">Fecha</th>
+              <th style="padding: 0.65rem 0.85rem; text-align: left; width: 30%;">Origen</th>
+              <th style="padding: 0.65rem 0.85rem; text-align: center; width: 15%; white-space: nowrap;">Vencimientos</th>
+              <th style="padding: 0.65rem 0.85rem; text-align: right; width: 15%; white-space: nowrap;">Recibido</th>
             </tr>
           </thead>
           <tbody>
@@ -258,65 +256,53 @@
                 {{ o.orden }}
               </td>
 
+              <!-- Nº Orden ERP -->
+              <td style="padding: 0.65rem 0.85rem; text-align: center; font-family: monospace; font-weight: 800; color: #475569; font-size: 0.95rem;">
+                {{ o.codigoOrdenErp || '-' }}
+              </td>
+
               <!-- Fecha -->
               <td style="padding: 0.65rem 0.85rem; text-align: center; font-weight: 700; color: var(--text-primary);">
                 {{ o.fechaCierre }}
               </td>
 
-              <!-- Proveedor -->
+              <!-- Origen -->
               <td style="padding: 0.65rem 0.85rem; font-weight: 800; color: var(--text-primary);">
                 <i class="ph ph-truck" style="color: var(--accent-primary); margin-right: 0.35rem;"></i>
                 {{ o.proveedor }}
               </td>
 
-              <!-- Documento -->
-              <td style="padding: 0.65rem 0.85rem; font-size: 0.85rem; color: var(--text-secondary);">
-                {{ o.documento }}
-              </td>
-
-              <!-- Operador -->
-              <td style="padding: 0.65rem 0.85rem; font-size: 0.85rem; color: var(--text-secondary);">
-                {{ o.operador }}
-              </td>
-
-              <!-- ESTADO (LED CUADRADO SIMULADO) -->
+              <!-- Vencimientos -->
               <td style="padding: 0.65rem 0.85rem; text-align: center; vertical-align: middle;">
-                <div 
+                <span 
+                  class="badge" 
                   :style="{
-                    width: '18px',
-                    height: '18px',
-                    borderRadius: '3px',
-                    margin: '0 auto',
-                    backgroundColor: o.recortesImpactados ? '#22c55e' : '#ef4444',
-                    border: o.recortesImpactados ? '1.5px solid #16a34a' : '1.5px solid #dc2626',
-                    boxShadow: o.recortesImpactados ? '0 0 8px rgba(34, 197, 94, 0.75)' : '0 0 8px rgba(239, 68, 68, 0.75)',
-                    transition: 'all 0.2s ease'
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.35rem',
+                    padding: '0.3rem 0.65rem',
+                    borderRadius: '4px',
+                    fontSize: '0.8rem',
+                    fontWeight: '800',
+                    backgroundColor: o.recortesImpactados ? 'rgba(34, 197, 94, 0.15)' : 'rgba(239, 68, 68, 0.15)',
+                    color: o.recortesImpactados ? '#15803d' : '#b91c1c',
+                    border: o.recortesImpactados ? '1px solid #86efac' : '1px solid #fca5a5'
                   }"
-                  :title="getColumnaTitulo(o) + ': ' + (o.recortesImpactados ? 'Cargado' : 'Pendiente')"
-                ></div>
+                >
+                  <i :class="['ph', o.recortesImpactados ? 'ph-check-circle' : 'ph-clock']"></i>
+                  {{ o.recortesImpactados ? 'Cargado' : 'Pendiente' }}
+                </span>
               </td>
 
-              <!-- Kilos Recibidos -->
+              <!-- Recibido -->
               <td style="padding: 0.65rem 0.85rem; text-align: right; font-weight: 800; color: #16a34a; font-size: 0.95rem;">
                 {{ o.totalKilosRecibidos.toFixed(3) }} kg
                 <div style="font-size: 0.72rem; color: var(--text-muted); font-weight: normal;">{{ o.totalItemsCount }} ítem(s)</div>
               </td>
-
-              <!-- Botón Ver Detalle -->
-              <td style="padding: 0.65rem 0.85rem; text-align: center;">
-                <button 
-                  type="button" 
-                  class="win-dialog-btn" 
-                  @click.stop="verDetalleOrden(o)"
-                  style="font-size: 0.78rem; font-weight: 800; padding: 0.2rem 0.5rem;"
-                >
-                  <i class="ph ph-eye"></i> Detalle
-                </button>
-              </td>
             </tr>
 
             <tr v-if="filteredOrdenes.length === 0">
-              <td colspan="8" style="text-align: center; padding: 2.5rem; color: var(--text-muted);">
+              <td colspan="6" style="text-align: center; padding: 2.5rem; color: var(--text-muted);">
                 <i class="ph ph-receipt" style="font-size: 2.5rem; display: block; margin-bottom: 0.5rem; opacity: 0.4;"></i>
                 No se encontraron órdenes de ingreso en el rango de fechas seleccionado.
               </td>
@@ -346,9 +332,8 @@
           </div>
 
           <div class="mobile-card-grid">
+            <div><strong>Nº ERP:</strong> {{ o.codigoOrdenErp || '-' }}</div>
             <div><strong>Fecha:</strong> {{ o.fechaCierre }}</div>
-            <div><strong>Comprobante:</strong> {{ o.documento }}</div>
-            <div><strong>Operador:</strong> {{ o.operador }}</div>
             <div>
               <strong>Recibido:</strong> 
               <strong style="color: #16a34a; font-size: 0.95rem; margin-left: 0.25rem;">{{ o.totalKilosRecibidos.toFixed(3) }} kg</strong> 
@@ -442,165 +427,187 @@
     </template>
 
     <!-- MODAL: DETALLE DE LA ÓRDEN SELECCIONADA -->
+    <!-- MODAL: DETALLE DE LA ÓRDEN SELECCIONADA -->
     <div v-if="selectedOrdenModal" class="modal-backdrop" @click.self="selectedOrdenModal = null" style="position: fixed; inset: 0; background: rgba(0,0,0,0.65); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 0.5rem;">
-      <div class="modal-card" style="background: var(--bg-window); border: 2px solid var(--bevel-dark); max-width: 1050px; width: 100%; max-height: 94vh; display: flex; flex-direction: column; border-radius: 6px; box-shadow: 0 10px 30px rgba(0,0,0,0.4); overflow: hidden;">
+      <div class="modal-card" style="background: var(--bg-window); border: 2px solid var(--bevel-dark); max-width: 1080px; width: 100%; max-height: 94vh; display: flex; flex-direction: column; border-radius: 8px; box-shadow: 0 12px 36px rgba(0,0,0,0.4); overflow: hidden;">
         
         <!-- Modal Header -->
-        <div style="padding: 0.85rem 1.25rem; border-bottom: 2px solid var(--bevel-dark); background: var(--bg-secondary); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
-          <div>
-            <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: var(--text-primary); display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
-              <i class="ph ph-receipt" style="color: var(--accent-primary);"></i>
-              Detalle de Orden de Ingreso Nº {{ selectedOrdenModal.orden }}
-            </h3>
-            <span style="font-size: 0.82rem; color: var(--text-secondary); font-weight: 600;">
-              Fecha Cierre: {{ selectedOrdenModal.fechaCierre }} | Origen: {{ selectedOrdenModal.proveedor }}
-            </span>
-          </div>
-
-          <button type="button" class="win-dialog-btn" @click="selectedOrdenModal = null" style="padding: 0.25rem 0.6rem; font-weight: bold;">
-            <i class="ph ph-x" style="font-size: 1.2rem;"></i>
-          </button>
-        </div>
-
-        <!-- Modal Body: Información de Cabecera e Ítems -->
-        <div style="padding: 1rem 1.25rem; overflow-y: auto; flex: 1;">
-          
-          <!-- Banner de estado del recorte / vencimiento en la orden -->
-          <div 
-            v-if="selectedOrdenModal.recortesImpactados" 
-            style="padding: 0.65rem 1rem; border: 1.5px solid #86efac; background: #f0fdf4; color: #15803d; font-weight: 800; font-size: 0.85rem; margin-bottom: 0.85rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; border-radius: 4px;"
-          >
-            <span style="display: flex; align-items: center; gap: 0.4rem;">
-              <i class="ph ph-check-circle" style="font-size: 1.2rem;"></i>
-              Estado {{ getColumnaTitulo(selectedOrdenModal) }}: Registrado / Cargado en la base de datos local.
-            </span>
-            <span style="background: #16a34a; color: #fff; padding: 0.15rem 0.5rem; border-radius: 3px; font-size: 0.75rem;">
-              ✅ Cargado
-            </span>
-          </div>
-
-          <div 
-            v-else 
-            style="padding: 0.65rem 1rem; border: 1.5px solid #fde68a; background: #fffbeb; color: #b45309; font-weight: 800; font-size: 0.85rem; margin-bottom: 0.85rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; border-radius: 4px;"
-          >
-            <span style="display: flex; align-items: center; gap: 0.4rem;">
-              <i class="ph ph-clock" style="font-size: 1.2rem;"></i>
-              Estado {{ getColumnaTitulo(selectedOrdenModal) }}: Pendiente (Aún no se registraron los {{ getColumnaTitulo(selectedOrdenModal).toLowerCase() }} en la BBDD local).
-            </span>
-            <span style="background: #d97706; color: #fff; padding: 0.15rem 0.5rem; border-radius: 3px; font-size: 0.75rem;">
-              ⏳ Pendiente
-            </span>
-          </div>
-
-          <!-- Banner de éxito tras click -->
-          <div v-if="recortesSuccessMsg" style="padding: 0.75rem 1rem; border: 2px solid #16a34a; background: #f0fdf4; color: #15803d; font-weight: 800; font-size: 0.9rem; margin-bottom: 0.85rem; display: flex; align-items: center; gap: 0.5rem; border-radius: 4px;">
-            <i class="ph ph-check-circle" style="font-size: 1.3rem;"></i>
-            {{ recortesSuccessMsg }}
-          </div>
-
-          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.75rem; background: var(--bg-secondary); padding: 0.85rem; border: 1.5px solid var(--bevel-dark); margin-bottom: 1rem; font-size: 0.85rem; border-radius: 4px;">
-            <div><strong>Comprobante:</strong> {{ selectedOrdenModal.documento }}</div>
-            <div><strong>Operador:</strong> {{ selectedOrdenModal.operador }}</div>
-            <div><strong>Total Kilos:</strong> <span style="color: #16a34a; font-weight: 800;">{{ selectedOrdenModal.totalKilosRecibidos.toFixed(3) }} kg</span></div>
-            <div><strong>Cant. Ítems:</strong> {{ selectedOrdenModal.totalItemsCount }} productos</div>
-          </div>
-
-          <!-- Barra de Control Masivo de Vencimiento y Resumen de Selección -->
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.65rem;">
-            <h4 style="font-size: 0.95rem; font-weight: 800; margin: 0; color: var(--text-primary);">
-              Productos Ingresados en esta Orden ({{ selectedOrdenModal.items.length }}):
-            </h4>
-
-            <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
-              <!-- Control Masivo de Vencimiento (Solo para Proveedores) -->
-              <div v-if="!isOrdenTR" style="display: flex; align-items: center; gap: 0.4rem; background: var(--bg-secondary); padding: 0.35rem 0.65rem; border: 1.5px solid var(--bevel-dark); border-radius: 4px; font-size: 0.8rem; flex-wrap: wrap;">
-                <strong style="color: var(--text-primary); display: flex; align-items: center; gap: 0.3rem;">
-                  <i class="ph ph-calendar-plus" style="color: #0284c7; font-size: 1.05rem;"></i> Vencimiento Masivo:
-                </strong>
-                <input 
-                  type="date" 
-                  v-model="batchVencimientoFecha" 
-                  class="win-input" 
-                  style="padding: 2px 6px; font-size: 0.8rem; font-weight: 700; font-family: sans-serif;" 
-                />
-                <button 
-                  type="button" 
-                  class="win-dialog-btn" 
-                  @click="aplicarVencimientoMasivo" 
-                  :disabled="selectedItemIds.length === 0 || !batchVencimientoFecha" 
-                  style="padding: 4px 10px; font-weight: 800; font-size: 0.76rem; background: #0284c7; color: #fff;"
-                  title="Aplicar esta fecha de vencimiento a los productos seleccionados"
-                >
-                  Aplicar a Seleccionados ({{ selectedItemIds.length }})
-                </button>
+        <div class="modal-header-container">
+          <div class="modal-header-main">
+            <div class="modal-title-row">
+              <div class="modal-title">
+                <i class="ph ph-receipt" style="color: var(--accent-primary);"></i>
+                <span>Orden Nº {{ selectedOrdenModal.orden }}</span>
               </div>
-
-              <span style="font-size: 0.82rem; font-weight: 800; color: #0284c7; background: #e0f2fe; padding: 0.25rem 0.65rem; border-radius: 4px; border: 1px solid #bae6fd; white-space: nowrap;">
-                Seleccionados: {{ selectedItemIds.length }} / {{ selectedOrdenModal.items.length }} ({{ selectedKilosTotal.toFixed(3) }} kg)
+              <span v-if="selectedOrdenModal.codigoOrdenErp && selectedOrdenModal.codigoOrdenErp !== '-'" class="badge-erp-tag">
+                ERP #{{ selectedOrdenModal.codigoOrdenErp }}
+              </span>
+              <span 
+                class="badge-status-tag"
+                :class="selectedOrdenModal.recortesImpactados ? 'status-ok' : 'status-pending'"
+              >
+                <i :class="selectedOrdenModal.recortesImpactados ? 'ph ph-check-circle' : 'ph-clock'"></i>
+                {{ selectedOrdenModal.recortesImpactados ? 'Vencimientos Registrados' : 'Vencimientos Pendientes' }}
+              </span>
+            </div>
+            <div class="modal-subtitle-row">
+              <span class="modal-subtitle-item">
+                <i class="ph ph-truck" style="color: var(--accent-primary);"></i> <strong>{{ selectedOrdenModal.proveedor }}</strong>
+              </span>
+              <span class="sep">•</span>
+              <span class="modal-subtitle-item">
+                <i class="ph ph-calendar"></i> Cierre: {{ selectedOrdenModal.fechaCierre }}
               </span>
             </div>
           </div>
 
+          <button type="button" class="modal-close-icon-btn" @click="selectedOrdenModal = null" title="Cerrar ventana">
+            <i class="ph ph-x"></i>
+          </button>
+        </div>
+
+        <!-- Modal Body -->
+        <div class="modal-body-container">
+          
+          <!-- Banner de éxito tras guardar -->
+          <div v-if="recortesSuccessMsg" class="modal-success-banner">
+            <i class="ph ph-check-circle" style="font-size: 1.25rem;"></i>
+            <span>{{ recortesSuccessMsg }}</span>
+          </div>
+
+          <!-- Cuadrícula Simétrica de Resumen (4 Columnas) -->
+          <div class="modal-summary-grid">
+            <div class="summary-cell">
+              <span class="cell-label"><i class="ph ph-file-text"></i> Comprobante</span>
+              <span class="cell-value" :title="selectedOrdenModal.documento">{{ selectedOrdenModal.documento || '-' }}</span>
+            </div>
+            <div class="summary-cell">
+              <span class="cell-label"><i class="ph ph-user"></i> Operador</span>
+              <span class="cell-value">{{ selectedOrdenModal.operador || '-' }}</span>
+            </div>
+            <div class="summary-cell">
+              <span class="cell-label"><i class="ph ph-package"></i> Cant. Productos</span>
+              <span class="cell-value">{{ selectedOrdenModal.totalItemsCount }} ítem(s)</span>
+            </div>
+            <div class="summary-cell highlight-cell">
+              <span class="cell-label"><i class="ph ph-scales"></i> Total Recibido</span>
+              <span class="cell-value" style="color: #16a34a; font-weight: 800;">
+                {{ selectedOrdenModal.totalKilosRecibidos.toFixed(3) }} kg
+              </span>
+            </div>
+          </div>
+
+          <!-- Barra de Asignación Rápida / Masiva de Vencimiento -->
+          <div v-if="!isOrdenTR" class="batch-action-bar">
+            <div class="batch-bar-info">
+              <div class="batch-bar-icon">
+                <i class="ph ph-calendar-plus"></i>
+              </div>
+              <div class="batch-bar-text">
+                <span class="batch-bar-title">Asignación Masiva de Vencimiento</span>
+                <span class="batch-bar-subtitle">Selecciona una fecha para asignarla en bloque a todos los productos seleccionados</span>
+              </div>
+            </div>
+
+            <div class="batch-bar-inputs">
+              <div class="batch-input-field">
+                <label class="batch-field-label">Fecha de Vencimiento:</label>
+                <input 
+                  type="date" 
+                  v-model="batchVencimientoFecha" 
+                  class="batch-date-input" 
+                />
+              </div>
+              <button 
+                type="button" 
+                class="btn-batch-apply" 
+                @click="aplicarVencimientoMasivo" 
+                :disabled="selectedItemIds.length === 0 || !batchVencimientoFecha" 
+                title="Aplica la fecha seleccionada a los ítems tildados"
+              >
+                <i class="ph ph-check-circle"></i>
+                <span>Aplicar a Seleccionados ({{ selectedItemIds.length }})</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Barra de Selección y Conteo de Ítems -->
+          <div class="table-subbar">
+            <label class="select-all-label">
+              <input 
+                type="checkbox" 
+                :checked="isAllSelected" 
+                @change="toggleSelectAll"
+                class="row-checkbox"
+                title="Seleccionar o deseleccionar todos"
+              />
+              <span>Seleccionar todos ({{ selectedOrdenModal.items.length }})</span>
+            </label>
+
+            <div class="selection-pill">
+              <i class="ph ph-check-square" style="color: #0284c7;"></i>
+              <span>Seleccionados: <strong>{{ selectedItemIds.length }}</strong> de {{ selectedOrdenModal.items.length }}</span>
+              <span class="sep-dot">•</span>
+              <strong style="color: #16a34a;">{{ selectedKilosTotal.toFixed(3) }} kg</strong>
+            </div>
+          </div>
+
           <!-- TABLA MODAL (DESKTOP) -->
-          <div class="desktop-only-table" style="border: 1.5px solid var(--bevel-dark); overflow-x: auto; -webkit-overflow-scrolling: touch; width: 100%; border-radius: 4px;">
-            <table class="win-table" style="min-width: 820px; width: 100%; border-collapse: collapse; font-family: 'Nunito', sans-serif; font-size: 0.88rem;">
+          <div class="desktop-only-table modal-table-wrapper">
+            <table class="modal-items-table">
               <thead>
-                <tr style="background: var(--bg-secondary); border-bottom: 1.5px solid var(--bevel-dark); font-size: 0.78rem; text-transform: uppercase;">
-                  <th style="padding: 0.5rem; text-align: center; width: 45px;">
-                    <input 
-                      type="checkbox" 
-                      :checked="isAllSelected" 
-                      @change="toggleSelectAll"
-                      style="cursor: pointer; width: 16px; height: 16px;"
-                      title="Seleccionar / Deseleccionar todos"
-                    />
-                  </th>
-                  <th style="padding: 0.5rem 0.75rem; text-align: center; width: 110px; white-space: nowrap;">Código SKU</th>
-                  <th style="padding: 0.5rem 0.75rem; text-align: left; min-width: 200px;">Producto / Descripción</th>
-                  <th v-if="!isOrdenTR" style="padding: 0.5rem 0.75rem; text-align: center; width: 110px; white-space: nowrap;">Lote</th>
-                  <th v-if="!isOrdenTR" style="padding: 0.5rem 0.75rem; text-align: center; width: 160px; white-space: nowrap;">Vencimiento</th>
-                  <th style="padding: 0.5rem 0.75rem; text-align: right; width: 120px; white-space: nowrap;">Recibido (kg)</th>
-                  <th style="padding: 0.5rem 0.75rem; text-align: left; width: 120px;">Ubicación</th>
+                <tr>
+                  <th style="width: 44px; text-align: center;">#</th>
+                  <th style="width: 110px; text-align: center;">Código SKU</th>
+                  <th style="text-align: left;">Producto / Descripción</th>
+                  <th v-if="!isOrdenTR" style="width: 140px; text-align: center;">Lote Generado</th>
+                  <th v-if="!isOrdenTR" style="width: 175px; text-align: center;">Fecha Vencimiento</th>
+                  <th style="width: 130px; text-align: right;">Recibido</th>
+                  <th style="width: 130px; text-align: center;">Ubicación</th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="item in selectedOrdenModal.items" :key="item.id" style="border-bottom: 1px solid var(--bevel-dark);">
-                  <td style="padding: 0.5rem; text-align: center;">
+                <tr 
+                  v-for="item in selectedOrdenModal.items" 
+                  :key="item.id"
+                  :class="{ 'row-selected': selectedItemIds.includes(item.id) }"
+                >
+                  <td style="text-align: center;">
                     <input 
                       type="checkbox" 
                       :value="item.id" 
                       v-model="selectedItemIds"
-                      style="cursor: pointer; width: 16px; height: 16px;"
+                      class="row-checkbox"
                     />
                   </td>
-                  <td style="padding: 0.5rem 0.75rem; text-align: center; font-family: monospace; font-weight: 800; color: var(--accent-primary); white-space: nowrap;">
+                  <td style="text-align: center; font-family: monospace; font-weight: 800; color: var(--accent-primary);">
                     {{ item.codigo }}
                   </td>
-                  <td style="padding: 0.5rem 0.75rem; font-weight: 700;">
+                  <td style="font-weight: 700; color: var(--text-primary);">
                     {{ item.producto }}
                   </td>
-                  <td v-if="!isOrdenTR" style="padding: 0.5rem 0.75rem; text-align: center; font-family: monospace; font-size: 0.82rem; white-space: nowrap;">
-                    <span v-if="item.lote && item.lote !== '-'" style="font-weight: 800; color: #475569;">
+                  <td v-if="!isOrdenTR" style="text-align: center;">
+                    <span v-if="item.lote && item.lote !== '-'" class="lote-badge">
                       {{ item.lote }}
                     </span>
-                    <span v-else-if="item.vencimiento" style="font-weight: 800; color: #0284c7; background: #e0f2fe; padding: 2px 6px; border-radius: 4px; border: 1px solid #bae6fd;">
+                    <span v-else-if="item.vencimiento" class="lote-badge-generated">
                       {{ generarLoteVencimiento(item.vencimiento) }}
                     </span>
-                    <span v-else style="color: var(--text-secondary);">-</span>
+                    <span v-else style="color: var(--text-muted);">-</span>
                   </td>
-                  <td v-if="!isOrdenTR" style="padding: 0.4rem 0.5rem; text-align: center;">
+                  <td v-if="!isOrdenTR" style="text-align: center;">
                     <input 
                       type="date" 
                       v-model="item.vencimiento" 
-                      class="win-input" 
-                      style="padding: 3px 6px; font-size: 0.82rem; font-weight: 700; border: 1.5px solid var(--bevel-dark); border-radius: 4px; width: 140px; background: #fff;" 
-                      title="Seleccionar fecha de vencimiento"
+                      class="table-date-input" 
+                      :class="{ 'has-date': !!item.vencimiento }"
+                      title="Ingresar fecha de vencimiento individual"
                     />
                   </td>
-                  <td style="padding: 0.5rem 0.75rem; text-align: right; font-weight: 800; color: #16a34a; white-space: nowrap;">
+                  <td style="text-align: right; font-weight: 800; color: #16a34a;">
                     {{ item.recibida.toFixed(3) }} kg
                   </td>
-                  <td style="padding: 0.5rem 0.75rem; font-size: 0.82rem; color: var(--text-secondary);">
+                  <td style="text-align: center; font-family: monospace; font-size: 0.8rem; color: var(--text-secondary);">
                     {{ item.ubicacion }}
                   </td>
                 </tr>
@@ -622,9 +629,9 @@
                     type="checkbox" 
                     :value="item.id" 
                     v-model="selectedItemIds" 
-                    style="width: 20px; height: 20px; cursor: pointer;" 
+                    class="row-checkbox" 
                   />
-                  <span style="font-family: monospace; font-weight: 800; color: var(--accent-primary); font-size: 0.9rem;">
+                  <span class="mobile-badge-sku">
                     SKU {{ item.codigo }}
                   </span>
                 </label>
@@ -640,15 +647,15 @@
                 <span>Ubicación: <strong>{{ item.ubicacion }}</strong></span>
               </div>
 
-              <div v-if="!isOrdenTR" style="margin-top: 0.5rem; background: var(--bg-secondary); padding: 0.5rem; border: 1.5px solid var(--bevel-dark); border-radius: 4px;">
-                <label style="font-size: 0.78rem; font-weight: 800; color: var(--text-primary); display: block; margin-bottom: 0.25rem;">
-                  📅 Fecha de Vencimiento:
+              <div v-if="!isOrdenTR" style="margin-top: 0.5rem; background: var(--bg-secondary); padding: 0.6rem; border: 1.5px solid var(--bevel-dark); border-radius: 4px;">
+                <label style="font-size: 0.78rem; font-weight: 800; color: var(--text-primary); display: block; margin-bottom: 0.35rem;">
+                  📅 Fecha de Vencimiento Individual:
                 </label>
                 <input 
                   type="date" 
                   v-model="item.vencimiento" 
                   class="win-input" 
-                  style="width: 100%; height: 38px; font-size: 0.9rem; font-weight: 800; padding: 0.25rem 0.5rem; border: 1.5px solid var(--bevel-dark); border-radius: 4px; background: #fff;" 
+                  style="width: 100%; height: 38px; font-size: 0.9rem; font-weight: 800; padding: 0.25rem 0.5rem; border: 1.5px solid var(--bevel-dark); border-radius: 4px; background: var(--bg-window); color: var(--text-primary);" 
                 />
               </div>
             </div>
@@ -656,45 +663,29 @@
 
         </div>
 
-        <!-- Modal Footer con botones para Sumar Ingreso o Decomiso -->
-        <div style="padding: 0.85rem 1.25rem; border-top: 2px solid var(--bevel-dark); background: var(--bg-secondary); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
-          
-          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-            <!-- Botón Registrar Vencimientos: visible para órdenes 26_IN_PT_SU_ED / Proveedores (cuando NO es TR) -->
+        <!-- Modal Footer -->
+        <div class="modal-footer-container">
+          <div class="footer-left-actions">
+            <!-- Botón Registrar Vencimientos -->
             <button 
               v-if="!isOrdenTR"
               type="button" 
-              class="win-dialog-btn"
-              style="background: #16a34a; color: #fff; border: 1px solid #15803d; font-weight: 800; display: flex; align-items: center; gap: 0.4rem; padding: 0.45rem 0.85rem;"
+              class="btn-save-vencimientos"
               @click="registrarVencimientos(selectedOrdenModal)"
               :disabled="loadingVencimientos || selectedItemIds.length === 0"
               title="Registrar los vencimientos de los productos seleccionados en la base de datos local"
             >
               <i class="ph ph-spinner spinner" v-if="loadingVencimientos"></i>
-              <i class="ph ph-calendar-check" v-else></i>
-              📅 Registrar Vencimientos ({{ selectedItemIds.length }})
-            </button>
-
-            <!-- Botón Imprimir PDF: Ocultado temporalmente -->
-            <button 
-              v-if="false"
-              type="button" 
-              class="win-dialog-btn"
-              style="background: #0284c7; color: #fff; border: 1px solid #0369a1; font-weight: 800; display: flex; align-items: center; gap: 0.4rem; padding: 0.45rem 0.85rem;"
-              @click="imprimirPdfOrden(selectedOrdenModal)"
-              title="Imprimir comprobante PDF de la orden de ingreso"
-            >
-              <i class="ph ph-printer" style="font-size: 1.1rem;"></i>
-              🖨️ Imprimir PDF
+              <i class="ph ph-floppy-disk" v-else></i>
+              <span>Registrar Vencimientos ({{ selectedItemIds.length }})</span>
             </button>
 
             <!-- Botones para Órdenes de Ingreso desde Sucursales (26_IN_PT_SU_TR / Transferencias) -->
             <template v-if="isOrdenTR">
-              <!-- Botón Para Picadas -->
               <button 
                 type="button" 
                 class="btn"
-                style="background: var(--accent-orange); color: #ffffff; border: 1.5px solid var(--bevel-dark); font-weight: 800; font-size: 0.85rem; display: flex; align-items: center; gap: 0.4rem; padding: 0.45rem 0.9rem; border-radius: 4px; cursor: pointer; box-shadow: var(--raised-shadow);"
+                style="background: var(--accent-orange); color: #ffffff; border: 1.5px solid var(--bevel-dark); font-weight: 800; font-size: 0.85rem; display: flex; align-items: center; gap: 0.4rem; padding: 0.5rem 1rem; border-radius: 4px; cursor: pointer;"
                 @click="impactarSeleccion(selectedOrdenModal, 'recorte')"
                 :disabled="loadingRecortes || selectedItemIds.length === 0"
               >
@@ -703,11 +694,10 @@
                 Para Picadas ({{ selectedKilosTotal.toFixed(3) }} kg)
               </button>
 
-              <!-- Botón Para Decomiso -->
               <button 
                 type="button" 
                 class="btn"
-                style="background: var(--accent-danger); color: #ffffff; border: 1.5px solid var(--bevel-dark); font-weight: 800; font-size: 0.85rem; display: flex; align-items: center; gap: 0.4rem; padding: 0.45rem 0.9rem; border-radius: 4px; cursor: pointer; box-shadow: var(--raised-shadow);"
+                style="background: var(--accent-danger); color: #ffffff; border: 1.5px solid var(--bevel-dark); font-weight: 800; font-size: 0.85rem; display: flex; align-items: center; gap: 0.4rem; padding: 0.5rem 1rem; border-radius: 4px; cursor: pointer;"
                 @click="impactarSeleccion(selectedOrdenModal, 'decomiso')"
                 :disabled="loadingRecortes || selectedItemIds.length === 0"
               >
@@ -720,11 +710,11 @@
 
           <button 
             type="button" 
-            class="btn" 
-            style="background: var(--bg-window); color: var(--text-primary); border: 1.5px solid var(--bevel-dark); font-weight: 800; font-size: 0.85rem; padding: 0.45rem 0.9rem; border-radius: 4px; cursor: pointer;" 
+            class="btn-close-modal" 
             @click="selectedOrdenModal = null"
           >
-            Cerrar Detalle
+            <i class="ph ph-x"></i>
+            <span>Cerrar Detalle</span>
           </button>
         </div>
 
@@ -883,11 +873,6 @@ const isOrdenTR = computed(() => {
   return getColumnaTitulo(selectedOrdenModal.value) === 'Recortes'
 })
 
-const columnaEstadoTitulo = computed(() => {
-  if (selectedTipoComprobante.value === '26_IN_PT_SU_TR') return 'RECORTES'
-  if (selectedTipoComprobante.value === '26_IN_PT_SU_ED') return 'VENCIMIENTOS'
-  return 'RECORTES / VENCIMIENTOS'
-})
 
 const generarLoteVencimiento = (fechaStr) => {
   if (!fechaStr) return '-'
@@ -1066,9 +1051,9 @@ const filteredOrdenes = computed(() => {
   const q = searchTerm.value.trim().toLowerCase()
   return reportData.value.ordenes.filter(o => 
     String(o.orden).toLowerCase().includes(q) ||
+    String(o.codigoOrdenErp || '').toLowerCase().includes(q) ||
     String(o.proveedor).toLowerCase().includes(q) ||
-    String(o.documento).toLowerCase().includes(q) ||
-    String(o.operador).toLowerCase().includes(q)
+    String(o.documento || '').toLowerCase().includes(q)
   )
 })
 
@@ -1091,13 +1076,11 @@ const exportarExcel = () => {
   if (modoVista.value === 'ORDENES') {
     const rows = filteredOrdenes.value.map(o => ({
       'Nº Orden': o.orden,
-      'Fecha Cierre': o.fechaCierre,
-      'Origen / Proveedor': o.proveedor,
-      'Comprobante': o.documento,
-      'Operador': o.operador,
-      'Estado Recortes': o.recortesImpactados ? 'Cargado' : 'Pendiente',
-      'Cant. Ítems': o.totalItemsCount,
-      'Total Kilos Recibidos (kg)': o.totalKilosRecibidos
+      'Nº Orden ERP': o.codigoOrdenErp || '-',
+      'Fecha': o.fechaCierre,
+      'Origen': o.proveedor,
+      'Vencimientos': o.recortesImpactados ? 'Cargado' : 'Pendiente',
+      'Recibido (kg)': o.totalKilosRecibidos
     }))
     const ws = XLSX.utils.json_to_sheet(rows)
     XLSX.utils.book_append_sheet(workbook, ws, 'Órdenes de Ingreso')
@@ -1259,7 +1242,478 @@ onMounted(() => {
   align-items: center;
 }
 
+/* ========================================================================= */
+/* MODAL REDISEÑADO: DETALLE DE ORDEN Y VENCIMIENTOS                          */
+/* ========================================================================= */
+
+.modal-header-container {
+  padding: 1rem 1.25rem;
+  border-bottom: 2px solid var(--bevel-dark);
+  background: var(--bg-secondary);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+.modal-header-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.modal-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.modal-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.badge-erp-tag {
+  font-family: monospace;
+  font-weight: 800;
+  font-size: 0.8rem;
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  padding: 0.2rem 0.55rem;
+  border-radius: 4px;
+  border: 1px solid var(--bevel-dark);
+}
+
+.badge-status-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 800;
+  padding: 0.2rem 0.6rem;
+  border-radius: 4px;
+}
+.badge-status-tag.status-ok {
+  background: rgba(34, 197, 94, 0.15);
+  color: #4ade80;
+  border: 1px solid #16a34a;
+}
+.badge-status-tag.status-pending {
+  background: rgba(245, 158, 11, 0.15);
+  color: #fbbf24;
+  border: 1px solid #d97706;
+}
+
+.modal-subtitle-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.83rem;
+  color: var(--text-secondary);
+  flex-wrap: wrap;
+}
+.modal-subtitle-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.modal-subtitle-row .sep {
+  color: var(--text-muted);
+}
+
+.modal-close-icon-btn {
+  background: var(--bg-window);
+  border: 1.5px solid var(--bevel-dark);
+  color: var(--text-primary);
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 1.15rem;
+  transition: all 0.15s ease;
+}
+.modal-close-icon-btn:hover {
+  background: rgba(239, 68, 68, 0.2);
+  color: #f87171;
+  border-color: #ef4444;
+}
+
+.modal-body-container {
+  padding: 1rem 1.25rem;
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.modal-success-banner {
+  padding: 0.75rem 1rem;
+  border: 1.5px solid #16a34a;
+  background: rgba(34, 197, 94, 0.15);
+  color: #4ade80;
+  font-weight: 800;
+  font-size: 0.88rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 6px;
+}
+
+/* Grilla Simétrica de Resumen */
+.modal-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.75rem;
+}
+.summary-cell {
+  background: var(--bg-secondary);
+  border: 1.5px solid var(--bevel-dark);
+  border-radius: 6px;
+  padding: 0.65rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.summary-cell.highlight-cell {
+  background: rgba(34, 197, 94, 0.06);
+  border-color: #86efac;
+}
+.cell-label {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  font-weight: 800;
+  color: var(--text-secondary);
+  letter-spacing: 0.4px;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.cell-value {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Barra de Asignación Masiva */
+.batch-action-bar {
+  background: var(--bg-window);
+  border: 1.5px solid var(--bevel-dark);
+  border-radius: 6px;
+  padding: 0.75rem 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.batch-bar-info {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.batch-bar-icon {
+  width: 36px;
+  height: 36px;
+  background: rgba(56, 189, 248, 0.15);
+  color: #38bdf8;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+.batch-bar-text {
+  display: flex;
+  flex-direction: column;
+}
+.batch-bar-title {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+.batch-bar-subtitle {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+.batch-bar-inputs {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+.batch-input-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.batch-field-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+}
+.batch-date-input {
+  height: 34px;
+  padding: 0 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  border: 1.5px solid var(--bevel-dark);
+  border-radius: 4px;
+  background: var(--bg-window);
+  color: var(--text-primary);
+  outline: none;
+}
+.batch-date-input:focus {
+  border-color: #0284c7;
+  box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.15);
+}
+.btn-batch-apply {
+  height: 34px;
+  padding: 0 0.9rem;
+  background: #0284c7;
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 800;
+  border: 1.5px solid #0369a1;
+  border-radius: 4px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+.btn-batch-apply:hover:not(:disabled) {
+  background: #0369a1;
+}
+.btn-batch-apply:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Sub-barra de selección */
+.table-subbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.1rem 0;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.select-all-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  cursor: pointer;
+  user-select: none;
+}
+.selection-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+  background: var(--bg-secondary);
+  border: 1.5px solid var(--bevel-dark);
+  padding: 0.3rem 0.75rem;
+  border-radius: 4px;
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.selection-pill .sep-dot {
+  color: var(--text-muted);
+}
+
+/* Tabla del modal */
+.modal-table-wrapper {
+  border: 1.5px solid var(--bevel-dark);
+  border-radius: 6px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  background: var(--bg-window);
+}
+.modal-items-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: 'Nunito', sans-serif;
+  font-size: 0.88rem;
+}
+.modal-items-table thead tr {
+  background: var(--bg-secondary);
+  border-bottom: 2px solid var(--bevel-dark);
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  letter-spacing: 0.4px;
+}
+.modal-items-table th {
+  padding: 0.65rem 0.75rem;
+  font-weight: 800;
+}
+.modal-items-table tbody tr {
+  border-bottom: 1px solid var(--bevel-dark);
+  transition: background 0.12s ease;
+}
+.modal-items-table tbody tr:hover {
+  background: rgba(0, 0, 0, 0.02);
+}
+.modal-items-table tbody tr.row-selected {
+  background: rgba(2, 132, 199, 0.04);
+}
+.modal-items-table td {
+  padding: 0.6rem 0.75rem;
+  vertical-align: middle;
+}
+.row-checkbox {
+  width: 17px;
+  height: 17px;
+  cursor: pointer;
+  accent-color: #0284c7;
+}
+
+.table-date-input {
+  height: 32px;
+  width: 145px;
+  padding: 0 6px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  border: 1.5px solid var(--bevel-dark);
+  border-radius: 4px;
+  background: var(--bg-window);
+  color: var(--text-primary);
+  outline: none;
+  transition: all 0.15s ease;
+}
+.table-date-input:focus {
+  border-color: #0284c7;
+  box-shadow: 0 0 0 2px rgba(2, 132, 199, 0.15);
+}
+.table-date-input.has-date {
+  border-color: #16a34a;
+  background: rgba(34, 197, 94, 0.15);
+  color: #4ade80;
+}
+
+.lote-badge {
+  font-family: monospace;
+  font-weight: 800;
+  font-size: 0.8rem;
+  color: var(--text-primary);
+  background: var(--bg-tertiary);
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  border: 1px solid var(--bevel-dark);
+}
+.lote-badge-generated {
+  font-family: monospace;
+  font-weight: 800;
+  font-size: 0.8rem;
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.15);
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+}
+
+/* Footer del modal */
+.modal-footer-container {
+  padding: 0.85rem 1.25rem;
+  border-top: 2px solid var(--bevel-dark);
+  background: var(--bg-secondary);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.footer-left-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+.btn-save-vencimientos {
+  background: #16a34a;
+  color: #ffffff;
+  border: 1.5px solid #15803d;
+  font-weight: 800;
+  font-size: 0.88rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1.15rem;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  box-shadow: 0 2px 4px rgba(22, 163, 74, 0.2);
+}
+.btn-save-vencimientos:hover:not(:disabled) {
+  background: #15803d;
+}
+.btn-save-vencimientos:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+.btn-close-modal {
+  background: var(--bg-window);
+  color: var(--text-primary);
+  border: 1.5px solid var(--bevel-dark);
+  font-weight: 800;
+  font-size: 0.88rem;
+  padding: 0.55rem 1.1rem;
+  border-radius: 5px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  transition: all 0.15s ease;
+}
+.btn-close-modal:hover {
+  background: var(--bg-secondary);
+}
+
 @media (max-width: 768px) {
+  .modal-summary-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+  .batch-action-bar {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+  }
+  .batch-bar-inputs {
+    width: 100% !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+  .batch-date-input, .btn-batch-apply {
+    width: 100% !important;
+  }
+  .modal-footer-container {
+    flex-direction: column-reverse !important;
+    align-items: stretch !important;
+  }
+  .footer-left-actions, .btn-close-modal, .btn-save-vencimientos {
+    width: 100% !important;
+    justify-content: center !important;
+  }
   .desktop-only-table {
     display: none !important;
   }

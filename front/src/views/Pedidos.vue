@@ -58,7 +58,9 @@
                 style="height: 28px; font-size: 0.78rem; padding: 0 0.4rem; width: 145px; background: var(--bg-window); color: var(--text-primary); border: none;"
               >
                 <option value="Todos">Todos los Estados</option>
-                <option value="Pendiente">Pendientes</option>
+                <option value="Pendientes">Ver Pendientes</option>
+                <option value="Historicos">Ver Históricos</option>
+                <option value="Pendiente">Solo Pendientes</option>
                 <option value="Preparando">En Preparación</option>
                 <option value="Listo">Listos para Enviar</option>
                 <option value="Enviado">Enviados</option>
@@ -1070,12 +1072,12 @@
             </div>
 
             <!-- Advertencia Informativa de Stock Negativo (NO bloqueante) -->
-            <div v-if="itemsConStockNegativo.length > 0" style="margin-top: 0.5rem; padding: 0.6rem 0.75rem; background: #fff5f5; border: 1px solid #f87171; border-radius: 0; font-size: 0.78rem;">
-              <div style="font-weight: bold; color: #991b1b; display: flex; align-items: center; gap: 0.35rem; margin-bottom: 0.25rem;">
-                <i class="ph ph-warning-circle" style="font-size: 1.1rem; color: #dc2626;"></i>
+            <div v-if="itemsConStockNegativo.length > 0" style="margin-top: 0.5rem; padding: 0.6rem 0.75rem; background: rgba(239, 68, 68, 0.15); border: 1px solid #ef4444; border-radius: 0; font-size: 0.78rem;">
+              <div style="font-weight: bold; color: #f87171; display: flex; align-items: center; gap: 0.35rem; margin-bottom: 0.25rem;">
+                <i class="ph ph-warning-circle" style="font-size: 1.1rem; color: #ef4444;"></i>
                 Atención: {{ itemsConStockNegativo.length }} producto(s) quedará(n) con stock negativo en CD:
               </div>
-              <ul style="margin: 0.2rem 0 0 1.2rem; padding: 0; color: #7f1d1d; line-height: 1.3;">
+              <ul style="margin: 0.2rem 0 0 1.2rem; padding: 0; color: #fca5a5; line-height: 1.3;">
                 <li v-for="item in itemsConStockNegativo" :key="item.codigo_producto">
                   <strong>{{ item.codigo_producto }}</strong> ({{ item.Producto?.nombre || '-' }}): Stock actual {{ getStockCD(item).toFixed(2) }} kg, Descontando {{ parseFloat(item.peso_enviado).toFixed(2) }} kg
                 </li>
@@ -1120,16 +1122,18 @@
                 </h4>
 
                 <!-- Bloque de Código de Barras (Número e Imagen SVG) -->
-                <div style="background: #ffffff; border: 1.5px solid var(--bevel-dark); padding: 0.6rem; margin-bottom: 0.85rem; text-align: center; border-radius: 0;">
-                  <div style="font-size: 0.85rem; font-weight: 800; font-family: monospace; color: var(--text-secondary); margin-bottom: 0.25rem; letter-spacing: 0.5px;">
+                <div style="background: var(--bg-secondary); border: 1.5px solid var(--bevel-dark); padding: 0.6rem; margin-bottom: 0.85rem; text-align: center; border-radius: 4px;">
+                  <div style="font-size: 0.85rem; font-weight: 800; font-family: monospace; color: var(--text-primary); margin-bottom: 0.35rem; letter-spacing: 0.5px;">
                     <i class="ph ph-barcode" style="font-size: 1.1rem; margin-right: 0.25rem; vertical-align: middle; color: var(--accent-primary);"></i>
                     CÓDIGO BARRAS: {{ currentControlItem.codigo_producto }}
                   </div>
                   
-                  <div 
-                    v-html="generateBarcodeSVG(currentControlItem.codigo_producto)" 
-                    style="margin-top: 0.35rem; display: flex; justify-content: center;"
-                  ></div>
+                  <div style="background: #ffffff; padding: 6px; border-radius: 4px; display: inline-block;">
+                    <div 
+                      v-html="generateBarcodeSVG(currentControlItem.codigo_producto)" 
+                      style="display: flex; justify-content: center;"
+                    ></div>
+                  </div>
                 </div>
 
                 <div style="display: flex; justify-content: space-between; align-items: center; background: var(--bg-secondary); border: 2px solid var(--bevel-dark); padding: 0.75rem 1rem; border-radius: 0; box-shadow: var(--inset-shadow); margin-bottom: 0.75rem;">
@@ -1265,7 +1269,7 @@
             <div 
               v-if="currentBarcodeItem" 
               @click="nextBarcode"
-              style="background: #ffffff; border: 3px solid #0284c7; border-radius: 10px; padding: 1.75rem 1.5rem; cursor: pointer; user-select: none; transition: transform 0.1s, box-shadow 0.1s; box-shadow: 0 4px 12px rgba(0,0,0,0.1); position: relative;"
+              style="background: var(--bg-secondary); border: 2px solid #0284c7; border-radius: 10px; padding: 1.75rem 1.5rem; cursor: pointer; user-select: none; transition: transform 0.1s, box-shadow 0.1s; box-shadow: 0 4px 12px rgba(0,0,0,0.3); position: relative;"
               title="¡Haz clic aquí para avanzar al siguiente producto!"
             >
               <!-- Indicator Badge -->
@@ -1275,13 +1279,13 @@
 
               <!-- Código del Producto (Code 128) -->
               <div style="display: flex; justify-content: center; align-items: center; gap: 1.5rem; flex-wrap: wrap; margin-top: 0.25rem;">
-                <div style="font-size: 1.15rem; font-weight: 900; color: #475569; letter-spacing: 0.05em; text-transform: uppercase;">
-                  CÓDIGO PRODUCTO: <span style="color: #0284c7; font-family: monospace; font-size: 1.4rem;">{{ currentBarcodeItem.codigo }}</span>
+                <div style="font-size: 1.15rem; font-weight: 900; color: var(--text-secondary); letter-spacing: 0.05em; text-transform: uppercase;">
+                  CÓDIGO PRODUCTO: <span style="color: #38bdf8; font-family: monospace; font-size: 1.4rem;">{{ currentBarcodeItem.codigo }}</span>
                 </div>
               </div>
 
               <!-- Nombre del Producto -->
-              <div style="font-size: 1.4rem; font-weight: 900; color: #0f172a; margin: 0.5rem 0 1.25rem 0; line-height: 1.2;">
+              <div style="font-size: 1.4rem; font-weight: 900; color: var(--text-primary); margin: 0.5rem 0 1.25rem 0; line-height: 1.2;">
                 {{ currentBarcodeItem.nombre }}
               </div>
 
@@ -1291,7 +1295,7 @@
               </div>
 
               <!-- Cantidad Pedida -->
-              <div style="font-size: 1.1rem; font-weight: 900; color: #d97706; background: #fffbe6; padding: 0.4rem 1rem; border-radius: 6px; display: inline-block; border: 1px solid #fef08a;">
+              <div style="font-size: 1.1rem; font-weight: 900; color: #fbbf24; background: rgba(245, 158, 11, 0.15); padding: 0.4rem 1rem; border-radius: 6px; display: inline-block; border: 1px solid #d97706;">
                 Cantidad Pedida: {{ currentBarcodeItem.cantidadDisplay }}
               </div>
             </div>
@@ -1710,12 +1714,14 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
+import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { useWinDialog } from '../composables/useWinDialog'
 import { calcularPiezasProducto } from '../utils/calculoPiezas'
 import * as XLSX from 'xlsx'
 
+const route = useRoute()
 const authStore = useAuthStore()
 const { winConfirm } = useWinDialog()
 
@@ -2086,7 +2092,31 @@ const generateBarcodeSVG = (text, options = {}) => {
 const pedidos = ref([])
 const selectedPedido = ref(null)
 const showDetailModal = ref(false)
-const statusFilter = ref('Todos')
+
+const getInitialStatusFilter = () => {
+  const est = route.query.estado
+  if (est === 'historicos' || est === 'historico') return 'Historicos'
+  if (est === 'pendientes' || est === 'pendiente') return 'Pendientes'
+  return 'Todos'
+}
+
+const statusFilter = ref(getInitialStatusFilter())
+
+watch(() => route.query.estado, (newEstado) => {
+  if (newEstado === 'historicos' || newEstado === 'historico') {
+    statusFilter.value = 'Historicos'
+  } else if (newEstado === 'pendientes' || newEstado === 'pendiente') {
+    statusFilter.value = 'Pendientes'
+  } else if (newEstado === 'todos' || !newEstado) {
+    statusFilter.value = 'Todos'
+  }
+})
+
+watch(statusFilter, (newVal, oldVal) => {
+  if (newVal !== oldVal) {
+    fetchPedidos()
+  }
+})
 
 // Estados para Conciliación y Vinculación con Block WMS
 const subTabPedido = ref('preparacion') // 'preparacion' | 'conciliacion'
@@ -2713,12 +2743,22 @@ const showAlert = (msg, type = 'success') => {
 const fetchPedidos = async () => {
   loading.value = true
   try {
-    let url = '/api/pedidos'
+    const params = new URLSearchParams()
     const userRole = authStore.user?.rol?.toLowerCase() || ''
     if (userRole === 'sucursal' && authStore.user?.usuario) {
-      url += `?sucursal=${encodeURIComponent(authStore.user.usuario)}`
+      params.append('sucursal', authStore.user.usuario)
     }
-    const res = await fetch(url)
+
+    if (statusFilter.value === 'Pendientes') {
+      params.append('estado', 'pendientes')
+    } else if (statusFilter.value === 'Historicos') {
+      params.append('estado', 'historicos')
+    } else if (statusFilter.value && !['Todos', 'Vinculados', 'NoVinculados'].includes(statusFilter.value)) {
+      params.append('estado', statusFilter.value)
+    }
+
+    const queryString = params.toString() ? `?${params.toString()}` : ''
+    const res = await fetch(`/api/pedidos${queryString}`)
     if (res.ok) {
       pedidos.value = await res.json()
       if (selectedPedido.value) {
@@ -3111,6 +3151,10 @@ const filteredAndSortedPedidos = computed(() => {
       result = result.filter(p => !!p.wms_orden_egreso)
     } else if (statusFilter.value === 'NoVinculados') {
       result = result.filter(p => !p.wms_orden_egreso)
+    } else if (statusFilter.value === 'Pendientes') {
+      result = result.filter(p => ['Pendiente', 'Preparando', 'Listo', 'Procesando', 'Armando'].includes(p.estado))
+    } else if (statusFilter.value === 'Historicos') {
+      result = result.filter(p => ['Enviado', 'Completado'].includes(p.estado))
     } else {
       result = result.filter(p => p.estado === statusFilter.value)
     }

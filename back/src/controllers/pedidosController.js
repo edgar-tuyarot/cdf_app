@@ -1,4 +1,5 @@
-const { Pedido, ProductoPedido, Producto, Fraccionado, DescuentoStock, ProductoVencimiento, Sucursal, PedidoSinStock, PedidoArmadoItem, ProductoStock, Ubicacion, sequelize } = require('../models');
+const { Pedido, ProductoPedido, Producto, Fraccionado, DescuentoStock, ProductoVencimiento, Sucursal, PedidoSinStock, PedidoArmadoItem, LogArmadoPedido, ProductoStock, Ubicacion, sequelize } = require('../models');
+const { Op } = require('sequelize');
 const { enviarMailConfirmacion } = require('../utils/email');
 const wmsService = require('../services/wmsService');
 
@@ -27,11 +28,29 @@ const determinarEstadoPedido = (items) => {
 // Obtener todos los pedidos con sus productos asociados
 exports.obtenerPedidos = async (req, res) => {
   try {
-    const { sucursal } = req.query;
+    const { sucursal, estado } = req.query;
     const id_ubicacion = req.ubicacionId;
     const where = { id_ubicacion };
     if (sucursal) {
       where.sucursal = sucursal;
+    }
+
+    if (estado) {
+      const estadoNorm = String(estado).trim().toLowerCase();
+      if (estadoNorm === 'pendientes' || estadoNorm === 'pendiente_todos' || estadoNorm === 'no_enviados') {
+        // En vista de pendientes: excluir pedidos enviados o completados
+        where[Op.or] = [
+          { estado: { [Op.notIn]: ['Enviado', 'Completado'] } },
+          { estado: null }
+        ];
+      } else if (estadoNorm === 'historicos' || estadoNorm === 'historico') {
+        // En vista de históricos: solo enviados o completados
+        where.estado = {
+          [Op.in]: ['Enviado', 'Completado']
+        };
+      } else if (estadoNorm !== 'todos') {
+        where.estado = estado;
+      }
     }
 
     const pedidos = await Pedido.findAll({
@@ -1620,6 +1639,29 @@ exports.upsertArmadoItem = async (req, res) => {
         fecha: new Date()
       });
 
+      // Registrar log del producto original reemplazado
+      try {
+        const prodOrig = await Producto.findByPk(codigo_original_reemplazado);
+        await LogArmadoPedido.create({
+          id_pedido: pedido.id,
+          codigo_pedido: pedido.codigo,
+          sucursal: pedido.sucursal,
+          codigo_producto: codigo_original_reemplazado,
+          nombre_producto: prodOrig ? prodOrig.nombre : codigo_original_reemplazado,
+          piezas: 0,
+          peso: 0,
+          fraccion: 0,
+          sin_stock: true,
+          no_envia: true,
+          accion: 'REEMPLAZADO',
+          usuario: userVal,
+          id_ubicacion: req.ubicacionId || pedido.id_ubicacion || null,
+          fecha: new Date()
+        });
+      } catch (logErr) {
+        console.error('Error al registrar LogArmadoPedido (original reemplazado):', logErr);
+      }
+
       // 2. Garantizar que el nuevo producto (reemplazo) exista en Producto y ProductoPedido
       let nuevoProd = await Producto.findByPk(codigo_producto);
       if (!nuevoProd) {
@@ -1663,6 +1705,30 @@ exports.upsertArmadoItem = async (req, res) => {
       await PedidoArmadoItem.destroy({
         where: { id_pedido, codigo_producto }
       });
+
+      // Registrar log de ítem liberado
+      try {
+        const prodObj = await Producto.findByPk(codigo_producto);
+        await LogArmadoPedido.create({
+          id_pedido: pedido.id,
+          codigo_pedido: pedido.codigo,
+          sucursal: pedido.sucursal,
+          codigo_producto,
+          nombre_producto: prodObj ? prodObj.nombre : codigo_producto,
+          piezas: 0,
+          peso: 0,
+          fraccion: 0,
+          sin_stock: false,
+          no_envia: false,
+          accion: 'LIBERADO',
+          usuario: userVal,
+          id_ubicacion: req.ubicacionId || pedido.id_ubicacion || null,
+          fecha: new Date()
+        });
+      } catch (logErr) {
+        console.error('Error al registrar LogArmadoPedido (liberado):', logErr);
+      }
+
       return res.json({ mensaje: 'Item liberado del armado exitosamente.', item: null });
     }
 
@@ -1705,10 +1771,119 @@ exports.upsertArmadoItem = async (req, res) => {
       await prodPedido.save();
     }
 
+    // Registrar en el log histórico de armados
+    try {
+      const prodObj = await Producto.findByPk(codigo_producto);
+      const accionStr = (codigo_original_reemplazado && codigo_original_reemplazado !== codigo_producto)
+        ? 'REEMPLAZO'
+        : (created ? 'CARGA' : 'MODIFICACION');
+
+      await LogArmadoPedido.create({
+        id_pedido: pedido.id,
+        codigo_pedido: pedido.codigo,
+        sucursal: pedido.sucursal,
+        codigo_producto,
+        nombre_producto: prodObj ? prodObj.nombre : codigo_producto,
+        piezas: valPiezas,
+        peso: valPeso,
+        fraccion: valFraccion,
+        sin_stock: isSinStock,
+        no_envia: isNoEnvia,
+        accion: accionStr,
+        usuario: userVal,
+        id_ubicacion: req.ubicacionId || pedido.id_ubicacion || null,
+        fecha: new Date()
+      });
+    } catch (logErr) {
+      console.error('Error al registrar LogArmadoPedido:', logErr);
+    }
+
     res.json({ mensaje: created ? 'Item de armado creado.' : 'Item de armado actualizado.', item });
   } catch (error) {
     console.error('Error al guardar item de armado:', error);
     res.status(500).json({ error: 'Error al guardar item de armado.' });
+  }
+};
+
+// GET /api/pedidos/logs-armado
+// Obtener logs históricos de armado con filtros
+exports.obtenerLogsArmado = async (req, res) => {
+  try {
+    const { fechaDesde, fechaHasta, usuario, sucursal, search, limit = 500 } = req.query;
+    const id_ubicacion = req.ubicacionId;
+
+    const where = {};
+    if (id_ubicacion) {
+      where[Op.or] = [
+        { id_ubicacion },
+        { id_ubicacion: null }
+      ];
+    }
+
+    if (fechaDesde && fechaHasta) {
+      where.fecha = {
+        [Op.between]: [
+          new Date(`${fechaDesde}T00:00:00.000`),
+          new Date(`${fechaHasta}T23:59:59.999`)
+        ]
+      };
+    } else if (fechaDesde) {
+      where.fecha = {
+        [Op.gte]: new Date(`${fechaDesde}T00:00:00.000`)
+      };
+    } else if (fechaHasta) {
+      where.fecha = {
+        [Op.lte]: new Date(`${fechaHasta}T23:59:59.999`)
+      };
+    }
+
+    if (usuario && usuario !== 'TODOS') {
+      where.usuario = usuario;
+    }
+
+    if (sucursal && sucursal !== 'TODAS') {
+      where.sucursal = sucursal;
+    }
+
+    if (search && search.trim()) {
+      const q = `%${search.trim()}%`;
+      where[Op.and] = [
+        ...(where[Op.and] || []),
+        {
+          [Op.or]: [
+            { codigo_pedido: { [Op.like]: q } },
+            { codigo_producto: { [Op.like]: q } },
+            { nombre_producto: { [Op.like]: q } }
+          ]
+        }
+      ];
+    }
+
+    const logs = await LogArmadoPedido.findAll({
+      where,
+      order: [['fecha', 'DESC']],
+      limit: parseInt(limit, 10) || 500
+    });
+
+    // Listas únicas para poblar selectores en el frontend
+    const usuariosList = await LogArmadoPedido.findAll({
+      attributes: [[sequelize.fn('DISTINCT', sequelize.col('usuario')), 'usuario']],
+      order: [['usuario', 'ASC']]
+    }).then(res => res.map(r => r.usuario).filter(Boolean));
+
+    const sucursalesList = await LogArmadoPedido.findAll({
+      attributes: [[sequelize.fn('DISTINCT', sequelize.col('sucursal')), 'sucursal']],
+      order: [['sucursal', 'ASC']]
+    }).then(res => res.map(r => r.sucursal).filter(Boolean));
+
+    res.json({
+      logs,
+      usuariosDisponibles: usuariosList,
+      sucursalesDisponibles: sucursalesList
+    });
+  } catch (error) {
+    console.error('Error al obtener logs de armado:', error);
+    res.status(500).json({ error: 'Error al obtener los logs de armado.' });
   }
 };
 
