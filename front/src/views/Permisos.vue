@@ -267,6 +267,7 @@ const vistasList = [
   { name: 'Hacer Pedido', path: 'crear-pedido-sucursal', category: 'Pedidos' },
   { name: 'Ver Pedidos (Pendientes / Históricos)', path: 'pedidos', category: 'Pedidos' },
   { name: 'Preparar Pedidos', path: 'preparar', category: 'Pedidos' },
+  { name: 'Preparar por Producto', path: 'preparar-por-producto', category: 'Pedidos' },
   { name: 'Demanda Pendiente', path: 'demanda-pendiente', category: 'Pedidos' },
   { name: 'Logs de Preparaciones', path: 'logs-armado-pedidos', category: 'Pedidos' },
 
