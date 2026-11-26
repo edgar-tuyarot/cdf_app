@@ -82,7 +82,13 @@ const router = createRouter({
       path: '/preparar',
       name: 'preparar',
       component: () => import('../views/Preparar.vue'),
-      meta: { requiresAuth: true, roles: ['Admin', 'Referente', 'Preparador', 'Colaborador'] },
+      meta: { requiresAuth: true, titulo: 'Preparar por Pedido', roles: ['Admin', 'Referente', 'Preparador', 'Colaborador'] },
+    },
+    {
+      path: '/preparar-por-producto',
+      name: 'preparar-por-producto',
+      component: () => import('../views/PrepararPorProducto.vue'),
+      meta: { requiresAuth: true, titulo: 'Preparar por Producto', roles: ['Admin', 'Referente', 'Preparador', 'Colaborador'] },
     },
     {
       path: '/logs-armado-pedidos',

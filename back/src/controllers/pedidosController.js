@@ -1792,6 +1792,158 @@ exports.upsertArmadoItem = async (req, res) => {
   }
 };
 
+// POST /api/pedidos/armado-batch-producto
+// Permite guardar de una sola vez la preparación de un producto para múltiples sucursales
+// Body: { codigo_producto, usuario, items: [ { id_pedido, kilos, piezas, fraccion, sin_stock, no_envia } ] }
+exports.upsertArmadoBatchProducto = async (req, res) => {
+  const t = await sequelize.transaction();
+  try {
+    const { codigo_producto, usuario, items } = req.body;
+    if (!codigo_producto || !Array.isArray(items)) {
+      await t.rollback();
+      return res.status(400).json({ error: 'codigo_producto e items (array) son requeridos.' });
+    }
+
+    const userVal = usuario || (req.user ? (req.user.nombre || req.user.usuario) : null) || 'Sistema';
+    const prodObj = await Producto.findByPk(codigo_producto, { transaction: t });
+    const affectedPedidosMap = new Map();
+
+    for (const it of items) {
+      const id_pedido = parseInt(it.id_pedido, 10);
+      if (!id_pedido) continue;
+
+      const pedido = await Pedido.findByPk(id_pedido, { transaction: t });
+      if (!pedido) continue;
+
+      affectedPedidosMap.set(id_pedido, pedido);
+
+      const isNoEnvia = !!it.no_envia;
+      const isSinStock = !!it.sin_stock;
+      const isSpecial = isNoEnvia || isSinStock;
+
+      const valPiezas = isSpecial ? 0 : (parseInt(it.piezas, 10) || 0);
+      const valPeso = isSpecial ? 0 : (parseFloat(it.peso ?? it.kilos) || 0);
+      const valFraccion = isSpecial ? 0 : (parseFloat(it.fraccion) || 0);
+
+      // Si todo es 0 y no es especial, se libera el ítem
+      if (valPiezas === 0 && valPeso === 0 && valFraccion === 0 && !isSpecial) {
+        await PedidoArmadoItem.destroy({
+          where: { id_pedido, codigo_producto },
+          transaction: t
+        });
+
+        const prodPedido = await ProductoPedido.findOne({
+          where: { id_pedido, codigo_producto },
+          transaction: t
+        });
+        if (prodPedido) {
+          prodPedido.peso_enviado = 0;
+          prodPedido.cantidad_enviada = 0;
+          prodPedido.fraccion_enviada = 0;
+          prodPedido.sin_stock = false;
+          prodPedido.no_envia = false;
+          await prodPedido.save({ transaction: t });
+        }
+
+        await LogArmadoPedido.create({
+          id_pedido: pedido.id,
+          codigo_pedido: pedido.codigo,
+          sucursal: pedido.sucursal,
+          codigo_producto,
+          nombre_producto: prodObj ? prodObj.nombre : codigo_producto,
+          piezas: 0,
+          peso: 0,
+          fraccion: 0,
+          sin_stock: false,
+          no_envia: false,
+          accion: 'LIBERADO',
+          usuario: userVal,
+          id_ubicacion: req.ubicacionId || pedido.id_ubicacion || null,
+          fecha: new Date()
+        }, { transaction: t });
+      } else {
+        // Upsert PedidoArmadoItem
+        const [armadoItem, created] = await PedidoArmadoItem.findOrCreate({
+          where: { id_pedido, codigo_producto },
+          defaults: {
+            piezas: valPiezas,
+            peso: valPeso,
+            fraccion: valFraccion,
+            no_envia: isNoEnvia,
+            sin_stock: isSinStock,
+            usuario: userVal,
+            fecha: new Date()
+          },
+          transaction: t
+        });
+
+        if (!created) {
+          armadoItem.piezas = valPiezas;
+          armadoItem.peso = valPeso;
+          armadoItem.fraccion = valFraccion;
+          armadoItem.no_envia = isNoEnvia;
+          armadoItem.sin_stock = isSinStock;
+          armadoItem.usuario = userVal;
+          armadoItem.fecha = new Date();
+          await armadoItem.save({ transaction: t });
+        }
+
+        // Sincronizar en ProductoPedido
+        const totalPesoCalculado = isSpecial ? 0 : (valPeso + valFraccion);
+        const prodPedido = await ProductoPedido.findOne({
+          where: { id_pedido, codigo_producto },
+          transaction: t
+        });
+        if (prodPedido) {
+          prodPedido.peso_enviado = totalPesoCalculado;
+          prodPedido.cantidad_enviada = valPiezas;
+          prodPedido.fraccion_enviada = valFraccion;
+          prodPedido.sin_stock = isSinStock;
+          prodPedido.no_envia = isNoEnvia;
+          prodPedido.confirmado = true;
+          await prodPedido.save({ transaction: t });
+        }
+
+        await LogArmadoPedido.create({
+          id_pedido: pedido.id,
+          codigo_pedido: pedido.codigo,
+          sucursal: pedido.sucursal,
+          codigo_producto,
+          nombre_producto: prodObj ? prodObj.nombre : codigo_producto,
+          piezas: valPiezas,
+          peso: valPeso,
+          fraccion: valFraccion,
+          sin_stock: isSinStock,
+          no_envia: isNoEnvia,
+          accion: created ? 'CARGA' : 'MODIFICACION',
+          usuario: userVal,
+          id_ubicacion: req.ubicacionId || pedido.id_ubicacion || null,
+          fecha: new Date()
+        }, { transaction: t });
+      }
+    }
+
+    // Recalcular estado de cada pedido afectado
+    for (const [id_pedido, pedido] of affectedPedidosMap) {
+      const itemsActuales = await ProductoPedido.findAll({
+        where: { id_pedido },
+        transaction: t
+      });
+      const estadoCalculado = determinarEstadoPedido(itemsActuales);
+      if (pedido.estado !== estadoCalculado) {
+        await pedido.update({ estado: estadoCalculado }, { transaction: t });
+      }
+    }
+
+    await t.commit();
+    res.json({ mensaje: 'Guardado por lote completado exitosamente.' });
+  } catch (error) {
+    await t.rollback();
+    console.error('Error en upsertArmadoBatchProducto:', error);
+    res.status(500).json({ error: 'Error al procesar el guardado por lote del producto.' });
+  }
+};
+
 // GET /api/pedidos/logs-armado
 // Obtener logs históricos de armado con filtros
 exports.obtenerLogsArmado = async (req, res) => {

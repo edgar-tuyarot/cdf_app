@@ -30,6 +30,13 @@
           </button>
         </template>
         <template v-else>
+          <button 
+            class="btn btn-outline-info flex-center-gap-1 text-xs py-1"
+            @click="router.push('/preparar-por-producto')"
+            title="Cambiar a preparación consolidada por producto"
+          >
+            <i class="ph ph-package"></i> Ver por Productos
+          </button>
           <button class="btn btn-secondary flex-center-gap-1" @click="fetchPedidos" :disabled="loading">
             {{ loading ? 'Cargando...' : 'Actualizar' }}
           </button>
@@ -508,11 +515,13 @@
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { useWinDialog } from '../composables/useWinDialog'
 import { generateBarcodeSVG } from '../utils/barcode'
 import { formatDate } from '../utils/dateFormat'
 
+const router = useRouter()
 const authStore = useAuthStore()
 const { winConfirm } = useWinDialog()
 

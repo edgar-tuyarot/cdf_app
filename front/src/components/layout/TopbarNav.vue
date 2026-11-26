@@ -56,7 +56,8 @@ const groups = [
       { name: 'Ver Pendientes', path: '/pedidos?estado=pendientes', icon: 'ph-clock-countdown', roles: ['Admin', 'Referente', 'Preparador', 'Colaborador', 'Sucursal', 'Usuario'] },
       { name: 'Ver Historicos', path: '/pedidos?estado=historicos', icon: 'ph-archive', roles: ['Admin', 'Referente', 'Preparador', 'Colaborador', 'Sucursal', 'Usuario'] },
       { divider: true },
-      { name: 'Preparar Pedido', path: '/preparar', icon: 'ph-hourglass', roles: ['Admin', 'Referente', 'Preparador', 'Colaborador'] },
+      { name: 'Preparar por Pedido', path: '/preparar', icon: 'ph-hourglass', roles: ['Admin', 'Referente', 'Preparador', 'Colaborador'] },
+      { name: 'Preparar por Producto', path: '/preparar-por-producto', icon: 'ph-package', roles: ['Admin', 'Referente', 'Preparador', 'Colaborador'] },
       { name: 'Demanda Pendiente', path: '/demanda-pendiente', icon: 'ph-clipboard-text', roles: ['Admin', 'Referente', 'Preparador', 'Colaborador', 'Usuario'] },
       { divider: true },
       { name: 'Logs de Preparaciones', path: '/logs-armado-pedidos', icon: 'ph-list-checks', roles: ['Admin', 'Referente', 'Preparador', 'Colaborador', 'Usuario'] }

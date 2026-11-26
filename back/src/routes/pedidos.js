@@ -15,6 +15,7 @@ router.get('/:id', pedidosController.obtenerPedidoPorId);
 router.post('/', pedidosController.crearPedido);
 router.post('/upload', upload.single('file'), pedidosController.uploadExcel);
 router.post('/confirmar-excel', upload.single('file'), pedidosController.confirmarPedidosDesdeExcel);
+router.post('/armado-batch-producto', pedidosController.upsertArmadoBatchProducto);
 router.post('/:id/confirmar', pedidosController.confirmarPedido);
 
 // Rutas de armado en tiempo real
