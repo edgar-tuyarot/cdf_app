@@ -56,9 +56,7 @@
             placeholder="Buscar..." 
             style="border: none; outline: none; font-size: 0.8rem; background: transparent; width: 150px; color: var(--text-primary);"
           />
-          <button v-if="searchQuery" @click="searchQuery = ''" style="background: none; border: none; cursor: pointer; color: var(--text-muted); display: flex; align-items: center;">
-            <i class="ph ph-x-circle"></i>
-          </button>
+          <button v-if="searchQuery" @click="searchQuery = ''" class="btn-clear-search">✕</button>
         </div>
       </div>
       <div class="table-container">
@@ -125,7 +123,7 @@
             <h3 class="modal-title">
               {{ itemsToConvert.length > 1 ? 'Convertir Lote a Picaditas' : 'Convertir Recorte a Picaditas' }}
             </h3>
-            <button class="icon-btn" @click="closeConvertModal"><i class="ph ph-x"></i></button>
+            <button class="win-dialog-close" @click="closeConvertModal">✕</button>
           </div>
           <form @submit.prevent="handleConvert">
             <div class="modal-body">

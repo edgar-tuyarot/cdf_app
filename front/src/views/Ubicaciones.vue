@@ -7,7 +7,7 @@
       </div>
       <div class="header-actions mt-2">
         <button class="btn btn-primary" @click="openModal()">
-          <i class="ph ph-plus"></i> Nueva Ubicación
+          Nueva Ubicación
         </button>
       </div>
     </div>
@@ -26,26 +26,18 @@
               <th style="width: 80px;" class="text-center">ID</th>
               <th style="width: 120px;" class="text-center">Número</th>
               <th>Nombre de la Ubicación</th>
-              <th class="text-right" style="width: 150px;">Acciones</th>
+              <th class="text-right" style="width: 170px;">Acciones</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="ub in ubicaciones" :key="ub.id">
               <td class="text-center"><strong>{{ ub.id }}</strong></td>
-              <td class="text-center">
-                <span class="badge" style="background-color: var(--bg-secondary); color: var(--text-primary); border: 1px solid var(--border-color);">
-                  {{ ub.numero }}
-                </span>
-              </td>
+              <td class="text-center">{{ ub.numero }}</td>
               <td>{{ ub.nombre }}</td>
               <td class="text-right">
-                <div class="action-buttons" style="justify-content: flex-end; gap: 0.25rem;">
-                  <button class="btn-icon btn-edit" @click="openModal(ub)" title="Editar">
-                    <i class="ph ph-pencil-simple"></i>
-                  </button>
-                  <button class="btn-icon btn-delete" @click="deleteUbicacion(ub)" title="Eliminar">
-                    <i class="ph ph-trash"></i>
-                  </button>
+                <div class="action-buttons" style="justify-content: flex-end; display: flex; gap: 0.35rem;">
+                  <button class="btn-action-text" @click="openModal(ub)">Editar</button>
+                  <button class="btn-action-text text-danger" @click="deleteUbicacion(ub)">Eliminar</button>
                 </div>
               </td>
             </tr>
@@ -69,9 +61,7 @@
       <div class="modal-content animate-slide-up" style="max-width: 500px;">
         <div class="modal-header">
           <h3 class="modal-title">{{ isEditing ? 'Editar Ubicación' : 'Nueva Ubicación' }}</h3>
-          <button class="btn-icon" @click="closeModal">
-            <i class="ph ph-x"></i>
-          </button>
+          <button class="win-dialog-close" @click="closeModal">✕</button>
         </div>
         
         <div class="modal-body" style="display: flex; flex-direction: column; gap: 1rem;">

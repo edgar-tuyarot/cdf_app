@@ -35,16 +35,16 @@
           <button 
             v-if="searchQuery" 
             @click="searchQuery = ''" 
-            style="position: absolute; right: 0.5rem; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--text-muted);"
+            class="btn-clear-search"
           >
-            <i class="ph ph-x-circle"></i>
+            ✕
           </button>
         </div>
 
         <!-- Selector de Tipo de Movimiento -->
         <div style="display: flex; align-items: center; gap: 0.5rem;">
           <span class="text-xs fw-bold text-muted">Tipo:</span>
-          <select v-model="filterType" class="form-control" style="height: 36px; padding: 0 0.75rem; font-weight: 600; background-color: white; border-radius: 0;">
+          <select v-model="filterType" class="form-control" style="height: 36px; padding: 0 0.75rem; font-weight: 600; background-color: var(--bg-window); color: var(--text-primary); border: 1.5px solid var(--bevel-dark); border-radius: 0;">
             <option value="ALL">🔍 Todos los movimientos</option>
             <option value="INGRESO_PROVEEDOR">🚚 Ingresos de Proveedores</option>
             <option value="PROCESO">🔄 Procesos de Feteado/Fraccionado</option>
@@ -147,9 +147,7 @@
             <span class="win-dialog-titlebar-text" style="font-weight: bold; font-size: 0.9rem;">
               Detalle de Movimiento #{{ selectedLog.id }}
             </span>
-            <button class="win-dialog-close" @click="selectedLog = null" style="background: none; border: none; color: white; cursor: pointer; font-size: 1.1rem;">
-              <i class="ph ph-x"></i>
-            </button>
+            <button class="win-dialog-close" @click="selectedLog = null" style="color: white;">✕</button>
           </div>
 
           <div class="win-dialog-body" style="padding: 1rem; display: flex; flex-direction: column; gap: 0.85rem; background: var(--bg-secondary);">
@@ -185,7 +183,7 @@
               </div>
             </div>
 
-            <div style="background: white; padding: 0.85rem; border: 1.5px solid var(--bevel-dark);">
+            <div style="background: var(--bg-secondary); padding: 0.85rem; border: 1.5px solid var(--bevel-dark); border-radius: 4px;">
               <span style="font-size: 0.72rem; color: var(--text-muted); display: block; text-transform: uppercase; font-weight: bold; margin-bottom: 0.35rem;">Concepto / Detalle Completo</span>
               <p style="margin: 0; font-size: 0.88rem; font-weight: 600; color: var(--text-primary); line-height: 1.45; white-space: pre-wrap; word-break: break-word;">
                 {{ selectedLog.concepto || 'Sin detalle de concepto registrado' }}

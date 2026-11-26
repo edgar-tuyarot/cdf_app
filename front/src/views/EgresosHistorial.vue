@@ -347,8 +347,9 @@
     </template>
 
     <!-- MODAL: DETALLE DE LA ÓRDEN SELECCIONADA -->
-    <div v-if="selectedOrdenModal" class="modal-backdrop" @click.self="selectedOrdenModal = null" style="position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 1rem;">
-      <div class="modal-card" style="background: var(--bg-window); border: 2px solid var(--bevel-dark); max-width: 950px; width: 100%; max-height: 90vh; display: flex; flex-direction: column;">
+    <div v-if="selectedOrdenModal" class="modal-backdrop" @click.self="selectedOrdenModal = null" style="position: fixed; inset: 0; background: rgba(0,0,0,0.65); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 1rem; overflow-y: auto;">
+      <div class="modal-card" style="background: var(--bg-window); border: 2px solid var(--bevel-dark); max-width: 950px; width: 100%; max-height: calc(100vh - 2.5rem); max-height: calc(100dvh - 2.5rem); display: flex; flex-direction: column; margin: auto; overflow: hidden;">
+
         
         <!-- Modal Header -->
         <div style="padding: 1rem 1.25rem; border-bottom: 2px solid var(--bevel-dark); background: var(--bg-secondary); display: flex; justify-content: space-between; align-items: center;">
@@ -362,9 +363,7 @@
             </span>
           </div>
 
-          <button type="button" class="win-dialog-btn" @click="selectedOrdenModal = null" style="padding: 0.2rem 0.5rem;">
-            <i class="ph ph-x" style="font-size: 1.2rem;"></i>
-          </button>
+          <button type="button" class="win-dialog-close" @click="selectedOrdenModal = null">✕</button>
         </div>
 
         <!-- Modal Body: Información de Cabecera e Ítems -->
@@ -387,7 +386,7 @@
             <h4 style="font-size: 0.95rem; font-weight: 800; margin: 0; color: var(--text-primary);">
               Productos Despachados en esta Orden ({{ selectedOrdenModal.items.length }}):
             </h4>
-            <span style="font-size: 0.82rem; font-weight: 800; color: #0284c7; background: #e0f2fe; padding: 0.2rem 0.6rem; border-radius: 4px; border: 1px solid #bae6fd;">
+            <span style="font-size: 0.82rem; font-weight: 800; color: #38bdf8; background: rgba(56, 189, 248, 0.15); padding: 0.2rem 0.6rem; border-radius: 4px; border: 1px solid rgba(56, 189, 248, 0.3);">
               Seleccionados: {{ selectedItemIds.length }} / {{ selectedOrdenModal.items.length }} ({{ selectedKilosTotal.toFixed(3) }} kg)
             </span>
           </div>
@@ -500,15 +499,14 @@
     </div>
 
     <!-- MODAL SELECCIONAR PEDIDO PARA VINCULAR (DESDE EGRESOS HISTORIAL) -->
-    <div v-if="showModalVincularPedido" class="modal-backdrop" @click.self="showModalVincularPedido = false" style="position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: center; justify-content: center; z-index: 10000; padding: 1rem;">
-      <div class="modal-card" style="background: var(--bg-window); border: 3px solid var(--bevel-dark); max-width: 700px; width: 100%; max-height: 85vh; display: flex; flex-direction: column;">
+    <div v-if="showModalVincularPedido" class="modal-backdrop" @click.self="showModalVincularPedido = false" style="position: fixed; inset: 0; background: rgba(0,0,0,0.65); display: flex; align-items: center; justify-content: center; z-index: 10000; padding: 1rem; overflow-y: auto;">
+      <div class="modal-card" style="background: var(--bg-window); border: 3px solid var(--bevel-dark); max-width: 700px; width: 100%; max-height: calc(100vh - 2.5rem); max-height: calc(100dvh - 2.5rem); display: flex; flex-direction: column; margin: auto; overflow: hidden;">
+
         <div style="padding: 0.85rem 1.25rem; background: #0284c7; color: white; display: flex; justify-content: space-between; align-items: center;">
           <h3 style="margin: 0; font-size: 1.05rem; font-weight: 800; display: flex; align-items: center; gap: 0.4rem;">
             <i class="ph ph-link"></i> Vincular Egreso #{{ ordenParaVincular?.orden }} a un Pedido
           </h3>
-          <button @click="showModalVincularPedido = false" style="background: none; border: none; color: white; cursor: pointer; font-size: 1.2rem;">
-            <i class="ph ph-x"></i>
-          </button>
+          <button class="win-dialog-close" @click="showModalVincularPedido = false">✕</button>
         </div>
 
         <div style="padding: 1rem 1.25rem; background: var(--bg-secondary); border-bottom: 1.5px solid var(--bevel-light); font-size: 0.85rem;">

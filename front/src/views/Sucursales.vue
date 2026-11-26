@@ -7,7 +7,7 @@
       </div>
       <div class="header-actions mt-2">
         <button class="btn btn-primary" @click="openModal()">
-          <i class="ph ph-plus"></i> Nueva Sucursal
+          Nueva Sucursal
         </button>
       </div>
     </div>
@@ -29,34 +29,26 @@
               <th>Dirección</th>
               <th>Email</th>
               <th>Ubicación</th>
-              <th class="text-right" style="width: 150px;">Acciones</th>
+              <th class="text-right" style="width: 220px;">Acciones</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="suc in sucursales" :key="suc.id">
               <td class="text-center"><strong>{{ suc.id }}</strong></td>
-              <td class="text-center"><span class="badge" style="background-color: var(--bg-secondary); color: var(--text-primary); border: 1px solid var(--border-color);">{{ suc.numero || '-' }}</span></td>
+              <td class="text-center">{{ suc.numero || '-' }}</td>
               <td>{{ suc.sucursal }}</td>
               <td>{{ suc.direccion || 'Sin dirección registrada' }}</td>
               <td>{{ suc.email || 'Sin email registrado' }}</td>
               <td>
-                <span class="badge" style="background-color: var(--bg-secondary); color: var(--accent-primary); border: 1px solid var(--border-color);" v-if="suc.Ubicacion">
-                  {{ suc.Ubicacion.nombre }}
-                </span>
+                <span v-if="suc.Ubicacion">{{ suc.Ubicacion.nombre }}</span>
                 <span class="text-muted text-xs" v-else>Ninguna / Global</span>
               </td>
               <td class="text-right">
-                  <div class="action-buttons" style="justify-content: flex-end; gap: 0.25rem;">
-                    <button class="btn-icon" @click="openPermisosModal(suc)" title="Habilitar Productos" style="color: var(--accent-primary);">
-                      <i class="ph ph-list-checks" style="font-size: 1.15rem;"></i>
-                    </button>
-                    <button class="btn-icon btn-edit" @click="openModal(suc)" title="Editar">
-                      <i class="ph ph-pencil-simple"></i>
-                    </button>
-                    <button class="btn-icon btn-delete" @click="deleteSucursal(suc.id)" title="Eliminar">
-                      <i class="ph ph-trash"></i>
-                    </button>
-                  </div>
+                <div class="action-buttons" style="justify-content: flex-end; gap: 0.35rem; display: flex;">
+                  <button class="btn-action-text" @click="openPermisosModal(suc)">Productos</button>
+                  <button class="btn-action-text" @click="openModal(suc)">Editar</button>
+                  <button class="btn-action-text text-danger" @click="deleteSucursal(suc.id)">Eliminar</button>
+                </div>
               </td>
             </tr>
           </tbody>
@@ -79,9 +71,7 @@
       <div class="modal-content animate-slide-up" style="max-width: 500px;">
         <div class="modal-header">
           <h3 class="modal-title">{{ isEditing ? 'Editar Sucursal' : 'Nueva Sucursal' }}</h3>
-          <button class="btn-icon" @click="closeModal">
-            <i class="ph ph-x"></i>
-          </button>
+          <button class="win-dialog-close" @click="closeModal">✕</button>
         </div>
         
         <div class="modal-body" style="display: flex; flex-direction: column; gap: 1rem;">
@@ -154,9 +144,7 @@
       <div class="modal-content animate-slide-up" style="max-width: 600px; display: flex; flex-direction: column; max-height: 85vh; padding: 1.5rem; box-sizing: border-box;">
         <div class="modal-header" style="margin-bottom: 1rem;">
           <h3 class="modal-title">Habilitar Productos: {{ currentSucursal.sucursal }}</h3>
-          <button class="btn-icon" @click="closePermisosModal">
-            <i class="ph ph-x"></i>
-          </button>
+          <button class="win-dialog-close" @click="closePermisosModal">✕</button>
         </div>
         
         <div style="margin-bottom: 1rem; display: flex; gap: 0.5rem; width: 100%;">
@@ -419,25 +407,32 @@ onMounted(() => {
 <style scoped>
 .modal-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.7);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 1000;
   backdrop-filter: blur(2px);
+  padding: 1rem;
+  overflow-y: auto;
 }
 .modal-content {
   background-color: var(--bg-window);
   border-radius: 0;
   padding: 1.5rem;
   width: 90%;
+  max-width: 600px;
+  max-height: calc(100vh - 2.5rem);
+  max-height: calc(100dvh - 2.5rem);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  margin: auto;
   box-shadow: 0 10px 25px rgba(0,0,0,0.2);
   border: 1px solid var(--border-color);
 }
+
 .modal-header {
   display: flex;
   justify-content: space-between;

@@ -11,6 +11,7 @@ import App from './App.vue'
 import router from './router'
 import { pinia } from './stores'
 import { useWinDialog } from './composables/useWinDialog'
+import CustomCombobox from './components/common/CustomCombobox.vue'
 
 // Interceptor global de Fetch para inyectar ubicación y capturar errores HTTP/Red
 const originalFetch = window.fetch;
@@ -107,6 +108,7 @@ window.fetch = async function (resource, options = {}) {
 };
 
 const app = createApp(App)
+app.component('CustomCombobox', CustomCombobox)
 
 // Manejador global de excepciones en Vue
 app.config.errorHandler = (err, instance, info) => {

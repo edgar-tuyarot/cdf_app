@@ -24,6 +24,32 @@ const router = createRouter({
       meta: { requiresAuth: true, roles: ['Admin', 'Referente', 'Preparador', 'Feteador', 'Envasador'] },
     },
     {
+      path: '/ajuste-directo-block',
+      name: 'ajuste-directo-block',
+      component: () => import('../views/AjusteDirectoBlock.vue'),
+      meta: { requiresAuth: true, keepAlive: true, roles: ['Admin', 'Referente', 'Preparador', 'Feteador', 'Envasador'] },
+    },
+    {
+      path: '/control-stock-mobile',
+      name: 'control-stock-mobile',
+      component: () => import('../views/ControlStockMobile.vue'),
+      meta: { requiresAuth: true, titulo: 'Control de Stock Móvil', roles: ['Admin', 'Referente', 'Preparador', 'Feteador', 'Envasador', 'Sucursal', 'Usuario', 'Colaborador'] },
+    },
+    {
+      path: '/relevamiento-stock',
+      redirect: '/control-stock-mobile',
+    },
+    {
+      path: '/control-stock-reporte',
+      name: 'control-stock-reporte',
+      component: () => import('../views/ControlStockReporte.vue'),
+      meta: { requiresAuth: true, titulo: 'Control de Existencias', roles: ['Admin', 'Referente', 'Preparador', 'Feteador', 'Envasador', 'Sucursal', 'Usuario', 'Colaborador'] },
+    },
+    {
+      path: '/reportes/existencias-sucursales',
+      redirect: '/control-stock-reporte',
+    },
+    {
       path: '/vencimientos',
       name: 'vencimientos',
       component: () => import('../views/Vencimientos.vue'),
@@ -50,7 +76,7 @@ const router = createRouter({
       path: '/pedidos',
       name: 'pedidos',
       component: () => import('../views/Pedidos.vue'),
-      meta: { requiresAuth: true, roles: ['Admin', 'Referente', 'Preparador', 'Colaborador'] },
+      meta: { requiresAuth: true, keepAlive: true, roles: ['Admin', 'Referente', 'Preparador', 'Colaborador'] },
     },
     {
       path: '/preparar',
@@ -77,23 +103,33 @@ const router = createRouter({
       path: '/ingresos',
       name: 'ingresos',
       component: () => import('../views/Ingresos.vue'),
+      meta: { requiresAuth: true, keepAlive: true, roles: ['Admin', 'Referente', 'Preparador', 'Feteador', 'Envasador', 'Usuario'] },
+    },
+    {
+      path: '/proximas-entregas',
+      name: 'proximas-entregas',
+      component: () => import('../views/ProximasEntregas.vue'),
       meta: { requiresAuth: true, roles: ['Admin', 'Referente', 'Preparador', 'Feteador', 'Envasador', 'Usuario'] },
     },
     {
+      path: '/proximas-entregas/cargar',
+      name: 'cargar-proximas-entregas',
+      component: () => import('../views/CargarProximasEntregas.vue'),
+      meta: { requiresAuth: true, titulo: 'Carga de Próximas Entregas', roles: ['Admin', 'Referente', 'Preparador', 'Feteador', 'Envasador', 'Usuario'] },
+    },
+    {
       path: '/ingresos-historial',
-      redirect: '/ingresos-historial-transferencias'
+      name: 'ingresos-historial',
+      component: () => import('../views/IngresosHistorial.vue'),
+      meta: { requiresAuth: true, titulo: 'Ingresos Finalizados', roles: ['Admin', 'Referente', 'Preparador', 'Feteador', 'Envasador', 'Usuario'] },
     },
     {
       path: '/ingresos-historial-transferencias',
-      name: 'ingresos-historial-transferencias',
-      component: () => import('../views/IngresosHistorial.vue'),
-      meta: { requiresAuth: true, tipoComprobante: '26_IN_PT_SU_TR', titulo: 'Ingresos Finalizados - Transferencias', roles: ['Admin', 'Referente', 'Preparador', 'Feteador', 'Envasador', 'Usuario'] },
+      redirect: '/ingresos-historial'
     },
     {
       path: '/ingresos-historial-proveedores',
-      name: 'ingresos-historial-proveedores',
-      component: () => import('../views/IngresosHistorial.vue'),
-      meta: { requiresAuth: true, tipoComprobante: '26_IN_PT_SU_ED', titulo: 'Ingresos Finalizados - Proveedores', roles: ['Admin', 'Referente', 'Preparador', 'Feteador', 'Envasador', 'Usuario'] },
+      redirect: '/ingresos-historial'
     },
     {
       path: '/egresos-historial',
@@ -190,22 +226,18 @@ const router = createRouter({
     },
     {
       path: '/wms-ordenes-ingreso-pendientes-proveedores',
-      name: 'wms-ordenes-ingreso-pendientes-proveedores',
-      component: () => import('../views/WmsOrdenesIngresoPendientes.vue'),
-      meta: { requiresAuth: true, tipoOrigen: 'proveedores', roles: ['Admin', 'Referente', 'Preparador', 'Colaborador', 'Usuario'] },
+      redirect: '/wms-ordenes-ingreso-pendientes'
     },
     {
       path: '/wms-ordenes-ingreso-pendientes-sucursales',
-      name: 'wms-ordenes-ingreso-pendientes-sucursales',
-      component: () => import('../views/WmsOrdenesIngresoPendientes.vue'),
-      meta: { requiresAuth: true, tipoOrigen: 'sucursales', roles: ['Admin', 'Referente', 'Preparador', 'Colaborador', 'Usuario'] },
+      redirect: '/wms-ordenes-ingreso-pendientes'
     },
     {
-      path: '/ordenes-compra',
-      name: 'ordenes-compra',
-      component: () => import('../views/OrdenesCompra.vue'),
+      path: '/reportes/demanda-insatisfecha',
+      name: 'reporte-demanda-insatisfecha',
+      component: () => import('../views/ReporteDemandaInsatisfecha.vue'),
       meta: { requiresAuth: true, roles: ['Admin', 'Referente', 'Preparador', 'Colaborador', 'Usuario'] },
-    },
+    }
   ],
 })
 

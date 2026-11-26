@@ -50,9 +50,7 @@
               placeholder="Buscar por código, producto o id..." 
               style="border: none; outline: none; font-size: 0.88rem; font-weight: 600; background: transparent; width: 100%; color: var(--text-primary);"
             />
-            <button v-if="searchQuery" @click="searchQuery = ''" style="background: none; border: none; cursor: pointer; color: var(--text-muted); display: flex; align-items: center;">
-              <i class="ph ph-x-circle" style="font-size: 1rem;"></i>
-            </button>
+            <button v-if="searchQuery" @click="searchQuery = ''" class="btn-clear-search">✕</button>
           </div>
         </div>
       </div>
@@ -208,28 +206,18 @@
               <!-- Selector Autocomplete de Producto -->
               <div class="form-group" style="grid-column: span 2;">
                 <label class="form-label">Producto Asociado *</label>
-                <div style="position: relative; display: flex; align-items: center;">
-                  <i class="ph ph-magnifying-glass" style="position: absolute; left: 0.65rem; color: var(--text-muted); pointer-events: none; font-size: 1.1rem;"></i>
-                  <input 
-                    type="text" 
-                    v-model="productSearch" 
-                    list="catalog-products-list-main" 
-                    @input="handleProductInput" 
-                    class="form-control" 
-                    placeholder="Buscar por código o nombre..." 
-                    required 
-                    style="padding-left: 2.2rem; height: 38px; font-size: 0.9rem;"
-                  />
-                </div>
-                <datalist id="catalog-products-list-main">
-                  <option 
-                    v-for="p in productos" 
-                    :key="p.codigo" 
-                    :value="p.codigo"
-                  >
-                    {{ p.nombre }}
-                  </option>
-                </datalist>
+                <CustomCombobox 
+                  v-model="productSearch" 
+                  :items="productos" 
+                  value-key="codigo"
+                  label-key="nombre"
+                  placeholder="Buscar por código o nombre..." 
+                  input-class="form-control" 
+                  :input-style="{ height: '38px', fontSize: '0.9rem' }"
+                  :required="true"
+                  @input="handleProductInput" 
+                  @select="handleProductInput" 
+                />
                 
                 <!-- Vista previa del producto seleccionado -->
                 <div 
@@ -317,7 +305,7 @@
         <div class="win-dialog">
           <div class="win-dialog-titlebar">
             <span class="win-dialog-titlebar-text">Confirmar Eliminación</span>
-            <button class="win-dialog-close" @click="itemToDelete = null"><i class="ph ph-x"></i></button>
+            <button class="win-dialog-close" @click="itemToDelete = null">✕</button>
           </div>
           <div class="win-dialog-body">
             <i class="ph ph-warning-circle win-dialog-icon text-red"></i>
@@ -686,21 +674,21 @@ th i {
 }
 
 .badge-colab {
-  background-color: var(--accent-primary-light, #e0f2fe);
-  color: var(--accent-primary, #0284c7);
-  border: 1px solid var(--accent-primary-hover, #bae6fd);
+  background-color: var(--accent-primary-light, rgba(56, 189, 248, 0.15));
+  color: var(--accent-primary, #38bdf8);
+  border: 1px solid rgba(56, 189, 248, 0.3);
 }
 
 .badge-sucursal {
-  background-color: var(--accent-warning-light, #fef3c7);
-  color: var(--accent-warning, #d97706);
-  border: 1px solid var(--accent-warning-hover, #fde68a);
+  background-color: var(--accent-warning-light, rgba(245, 158, 11, 0.15));
+  color: var(--accent-warning, #fbbf24);
+  border: 1px solid rgba(245, 158, 11, 0.3);
 }
 
 .badge-proveedor {
-  background-color: var(--accent-success-light, #ecfdf5);
-  color: var(--accent-success, #059669);
-  border: 1px solid var(--accent-success-hover, #a7f3d0);
+  background-color: var(--accent-success-light, rgba(34, 197, 94, 0.15));
+  color: var(--accent-success, #4ade80);
+  border: 1px solid rgba(34, 197, 94, 0.3);
 }
 
 .modal-section {

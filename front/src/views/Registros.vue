@@ -33,9 +33,7 @@
             placeholder="Buscar por texto o usuario..." 
             style="border: none; outline: none; background: transparent; width: 100%; color: var(--text-primary); font-size: 0.85rem; font-weight: 600;"
           />
-          <button v-if="searchQuery" @click="searchQuery = ''" style="background: none; border: none; cursor: pointer; color: var(--text-muted); display: flex; align-items: center;">
-            <i class="ph ph-x-circle" style="font-size: 1rem;"></i>
-          </button>
+          <button v-if="searchQuery" @click="searchQuery = ''" class="btn-clear-search">✕</button>
         </div>
 
         <div style="font-size: 0.85rem; color: var(--text-secondary); font-weight: 600;">
@@ -76,9 +74,7 @@
                 {{ reg.texto }}
               </td>
               <td class="text-center">
-                <button class="btn-icon text-red" title="Eliminar registro" @click="confirmarEliminar(reg)">
-                  <i class="ph ph-trash" style="font-size: 1.1rem;"></i>
-                </button>
+                <button class="btn-action-text text-danger" title="Eliminar registro" @click="confirmarEliminar(reg)">Eliminar</button>
               </td>
             </tr>
           </tbody>
@@ -107,7 +103,7 @@
             <span class="win-dialog-titlebar-text">
               <i class="ph ph-note-pencil me-1"></i> Crear Nuevo Registro
             </span>
-            <button class="win-dialog-close" style="color: white;" @click="showModal = false"><i class="ph ph-x"></i></button>
+            <button class="win-dialog-close" style="color: white;" @click="showModal = false">✕</button>
           </div>
           
           <form @submit.prevent="guardarRegistro">
@@ -165,7 +161,7 @@
         <div class="win-dialog" style="max-width: 420px;">
           <div class="win-dialog-titlebar" style="background-color: #c9241b; color: white;">
             <span class="win-dialog-titlebar-text">Confirmar Eliminación</span>
-            <button class="win-dialog-close" style="color: white;" @click="showDeleteModal = false"><i class="ph ph-x"></i></button>
+            <button class="win-dialog-close" style="color: white;" @click="showDeleteModal = false">✕</button>
           </div>
           <div class="win-dialog-body" style="padding: 1.25rem;">
             <i class="ph ph-warning-circle win-dialog-icon text-red" style="font-size: 2.2rem;"></i>

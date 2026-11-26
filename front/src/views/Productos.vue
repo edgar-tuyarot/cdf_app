@@ -8,7 +8,7 @@
           <p class="page-description">Administra el catálogo de productos y sus detalles.</p>
         </div>
         <div class="header-actions mt-2">
-          <input v-if="isAdmin" type="file" ref="stockFileInput" accept=".xlsx, .xls" style="display: none" @change="handleStockFileUpload" />
+          <input v-if="isAdmin" type="file" ref="stockFileInput" accept=".xlsx, .xls" class="d-none" @change="handleStockFileUpload" />
           <button v-if="isAdmin" class="btn btn-secondary" @click="triggerStockFileInput" :disabled="uploadingStock">
             <i class="ph ph-spinner spinner" v-if="uploadingStock"></i>
             <i class="ph ph-package text-orange" v-else></i> Cargar Stock (Excel)
@@ -19,9 +19,8 @@
           </button>
           <button 
             v-if="isAdmin && productosNoEncontradosBlock.length > 0" 
-            class="btn btn-warning" 
+            class="btn btn-warning font-bold d-inline-flex items-center gap-1" 
             @click="showModalNoEncontradosBlock = true"
-            style="font-weight: 700; display: inline-flex; align-items: center; gap: 0.3rem;"
             title="Ver productos encontrados en BlockWMS que no existen en la base de datos"
           >
             <i class="ph ph-warning-diamond"></i> {{ productosNoEncontradosBlock.length }} No en BD
@@ -49,42 +48,47 @@
 
       <!-- Tabla de Productos -->
       <div class="card">
-        <div class="card-header responsive-card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+        <div class="card-header responsive-card-header flex-between-center flex-wrap gap-2">
           <span class="card-title">Listado de Productos ({{ filteredAndSortedProductos.length }})</span>
-          <div class="header-filter-bar" style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+          <div class="header-filter-bar d-flex items-center gap-2 flex-wrap">
             <!-- Filtro de Proveedor -->
-            <div style="display: flex; align-items: center; gap: 0.25rem; background: var(--bg-window); padding: 0.1rem 0.3rem; box-shadow: var(--inset-shadow); height: 26px;">
-              <i class="ph ph-truck" style="color: var(--text-secondary); font-size: 0.9rem;"></i>
-              <select v-model="filterProveedor" style="border: none; outline: none; font-size: 0.8rem; background: transparent; color: var(--text-primary); cursor: pointer; padding-right: 5px;">
-                <option value="" style="background-color: var(--bg-window); color: var(--text-primary);">Todos los Proveedores</option>
-                <option v-for="prov in proveedores" :key="prov.id" :value="prov.id" style="background-color: var(--bg-window); color: var(--text-primary);">
+            <div class="">
+              <i class="ph ph-truck text-muted"></i>
+              <select v-model="filterProveedor" class="form-control">
+                <option value="">Todos los Proveedores</option>
+                <option v-for="prov in proveedores" :key="prov.id" :value="prov.id">
                   {{ prov.nombre }}
                 </option>
               </select>
             </div>
 
-
             <!-- Buscador -->
-            <div class="search-box" style="display: flex; align-items: center; gap: 0.3rem; background: var(--bg-window); padding: 0.1rem 0.3rem; box-shadow: var(--inset-shadow); height: 26px;">
-              <i class="ph ph-magnifying-glass" style="color: var(--text-secondary); font-size: 0.9rem;"></i>
+            <div class="">
+              <i class="ph ph-magnifying-glass text-muted"></i>
               <input 
                 type="text" 
                 v-model="searchQuery" 
                 placeholder="Buscar por código, nombre..." 
-                style="border: none; outline: none; font-size: 0.8rem; background: transparent; width: 150px; color: var(--text-primary);"
+                class="form-control"
               />
             </div>
 
             <!-- Casilla de Ver Productos Desactivados -->
-            <label style="display: flex; align-items: center; gap: 0.3rem; font-size: 0.8rem; cursor: pointer; user-select: none; margin-left: 0.25rem; font-weight: 600;">
-              <input type="checkbox" v-model="showTodosProductos" style="width: 14px; height: 14px; cursor: pointer;" />
+            <label class="d-flex items-center gap-1 font-semibold text-sm cursor-pointer user-select-none">
+              <input type="checkbox" v-model="showTodosProductos" class="cursor-pointer" />
               <span>Mostrar desactivados</span>
+            </label>
+
+            <!-- Casilla de Solo Productos Destacados -->
+            <label class="d-flex items-center gap-1 font-semibold text-sm cursor-pointer user-select-none">
+              <input type="checkbox" v-model="showSoloDestacados" class="cursor-pointer" />
+              <span>Solo destacados</span>
             </label>
           </div>
         </div>
 
         <!-- Tabla -->
-        <div class="table-container" style="overflow-x: auto;">
+        <div class="table-container">
           <table class="data-table">
             <thead>
               <tr>
@@ -126,20 +130,22 @@
               <tr 
                 v-for="p in filteredAndSortedProductos" 
                 :key="p.codigo" 
-                class="clickable-row" 
+                class="clickable-row cursor-pointer" 
                 @click="openModal(p)" 
-                style="cursor: pointer;"
               >
                 <td><strong>{{ p.codigo }}</strong></td>
-                <td>{{ p.nombre }}</td>
                 <td>
-                  <span v-if="p.Proveedor" style="font-weight: 500; color: var(--text-primary);">{{ p.Proveedor.nombre }}</span>
-                  <span v-else style="color: var(--text-muted); font-size: 0.8rem;">-</span>
+                  <span v-if="p.destacado" class="text-warning font-bold me-1" title="Producto Destacado">★</span>
+                  {{ p.nombre }}
+                </td>
+                <td>
+                  <span v-if="p.Proveedor" class="font-medium">{{ p.Proveedor.nombre }}</span>
+                  <span v-else class="text-muted text-sm">-</span>
                 </td>
                 <td class="text-right">{{ p.stock }} {{ p.tipo_calculo_piezas !== 'unidad' ? 'kg' : 'ud' }}</td>
-                <td class="text-right fw-bold" style="color: #2563eb;">{{ getPiezasEstimadas(p) }}</td>
+                <td class="text-right fw-bold text-blue">{{ getPiezasEstimadas(p) }}</td>
                 <td class="text-center">
-                  <span :style="p.activo !== false ? { color: '#16a34a', fontWeight: 'bold' } : { color: '#dc2626', fontWeight: 'bold' }">
+                  <span :class="p.activo !== false ? 'status-badge-active' : 'status-badge-inactive'">
                     {{ p.activo !== false ? 'Activo' : 'Desactivado' }}
                   </span>
                 </td>
@@ -167,45 +173,38 @@
     <!-- VISTA 2: VISTA DE DETALLE DEL PRODUCTO (Cuando showModal está activo) -->
     <div v-else class="animate-fade">
       <!-- Botón Superior "Volver a la Tabla de Productos" -->
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
-        <button class="btn btn-secondary" @click="closeModal" style="display: flex; align-items: center; gap: 0.5rem; font-weight: 700; background: var(--bg-secondary); border: 2px solid var(--bevel-dark); color: var(--text-primary);">
-          <i class="ph ph-arrow-left" style="font-size: 1.1rem; color: #2563eb;"></i> Volver a la Tabla de Productos
+      <div class="flex-between-center flex-wrap gap-2 mb-4">
+        <button class="btn btn-secondary font-bold d-flex items-center gap-2" @click="closeModal">
+          <i class="ph ph-arrow-left text-lg text-blue"></i> Volver a la Tabla de Productos
         </button>
 
-        <div style="display: flex; gap: 0.5rem; align-items: center;">
-          <template v-if="isAdmin && !isViewingOnly && isEditing">
-            <button v-if="form.activo !== false" type="button" class="btn btn-warning" @click="handleFormDeactivate" style="font-weight: 600;">
+        <div class="d-flex gap-2 items-center">
+          <template v-if="isAdmin && isEditing">
+            <button v-if="form.activo !== false" type="button" class="btn btn-warning font-semibold" @click="handleFormDeactivate">
               <i class="ph ph-eye-slash me-1"></i> Desactivar
             </button>
-            <button v-else type="button" class="btn btn-success" @click="handleFormReactivate" style="font-weight: 600;">
+            <button v-else type="button" class="btn btn-success font-semibold" @click="handleFormReactivate">
               <i class="ph ph-check me-1"></i> Activar
             </button>
-            <button type="button" class="btn btn-danger" @click="openModalEliminarDefinitivo" style="font-weight: 700;">
+            <button type="button" class="btn btn-danger font-bold" @click="openModalEliminarDefinitivo">
               <i class="ph ph-trash me-1"></i> Eliminar Definitivo
-            </button>
-          </template>
-
-          <template v-if="isAdmin && isViewingOnly">
-            <button type="button" class="btn btn-secondary" @click="isViewingOnly = false" style="font-weight: 700;">
-              <i class="ph ph-pencil-simple text-blue me-1"></i> Habilitar Edición
             </button>
           </template>
         </div>
       </div>
 
       <!-- Card Banner de Título de la Vista de Detalle -->
-      <div class="card mb-3" style="background: var(--bg-secondary); border: 2px solid var(--bevel-dark); padding: 0.85rem 1.25rem;">
-        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: nowrap; gap: 0.5rem;">
+      <div class="card mb-3 panel-secondary p-4">
+        <div class="flex-between-center flex-nowrap gap-2">
           <div>
-            <h3 style="margin: 0; font-weight: 800; font-size: 1.25rem; color: var(--text-primary);">
-              <span v-if="isViewingOnly"><i class="ph ph-eye text-blue me-1"></i> {{ form.nombre }} - {{ form.codigo }}</span>
-              <span v-else-if="isEditing"><i class="ph ph-pencil-simple text-blue me-1"></i> Editar Producto</span>
+            <h3 class="m-0 font-extrabold text-xl">
+              <span v-if="isEditing"><i class="ph ph-pencil-simple text-blue me-1"></i> Editar Producto: {{ form.nombre }} ({{ form.codigo }})</span>
               <span v-else><i class="ph ph-plus-circle text-green me-1"></i> Nuevo Producto</span>
             </h3>
           </div>
 
           <div v-if="isEditing">
-            <span :style="form.activo !== false ? { color: '#16a34a', fontWeight: 'bold' } : { color: '#dc2626', fontWeight: 'bold' }" style="font-size: 0.9rem;">
+            <span :class="form.activo !== false ? 'status-badge-active text-sm' : 'status-badge-inactive text-sm'">
               ● {{ form.activo !== false ? 'Producto Activo' : 'Producto Desactivado' }}
             </span>
           </div>
@@ -214,11 +213,13 @@
 
       <!-- Formulario de Campos de Detalle del Producto -->
       <form @submit.prevent="saveProducto">
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 1rem; align-items: stretch;">
+        <div class="grid-responsive-panels">
           
           <!-- Columna Izquierda: Información del Producto y Pesos -->
-          <div style="background: var(--bg-secondary); border: 2px solid var(--bevel-dark); border-radius: 0; padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem; box-shadow: var(--inset-shadow);">
-            <h4 style="margin: 0; font-weight: bold; font-size: 0.9rem; color: var(--text-primary); display: flex; align-items: center; gap: 0.4rem; border-bottom: 2px solid var(--bevel-dark); padding-bottom: 0.25rem;"><i class="ph ph-package"></i> Datos y Pesos de Stock</h4>
+          <div class="panel-inset p-4 d-flex flex-col gap-3">
+            <h4 class="panel-header-sub font-bold text-base m-0 text-primary d-flex items-center gap-1">
+              <i class="ph ph-package"></i> Datos y Pesos de Stock
+            </h4>
             
             <div class="form-group">
               <label class="form-label">Nombre del Producto *</label>
@@ -237,7 +238,7 @@
 
             <!-- Tara / Peso Caja Vacía (Visible solo para proveedores externos, no Elaboración Propia) -->
             <div v-if="form.proveedor_id && !isElaboracionPropia" class="form-group animate-fade">
-              <label class="form-label" style="font-weight: 700; color: var(--accent-primary);">
+              <label class="form-label font-bold text-orange">
                 <i class="ph ph-package"></i> Tara / Caja Vacía (kg)
               </label>
               <input 
@@ -249,57 +250,43 @@
                 placeholder="0.000" 
                 :disabled="isViewingOnly || !isAdmin" 
               />
-              <span class="text-xs text-muted" style="display: block; margin-top: 0.2rem;">Peso de la caja vacía para descuento automático de tara al ingresar mercadería.</span>
+              <span class="text-xs text-muted d-block mt-1">Peso de la caja vacía para descuento automático de tara al ingresar mercadería.</span>
             </div>
             
             <div class="form-group">
               <label class="form-label">Producto Fraccionado Relacionado</label>
-              <div style="position: relative; display: flex; align-items: center;">
-                <i class="ph ph-magnifying-glass" style="position: absolute; left: 0.6rem; color: var(--text-muted); pointer-events: none;"></i>
-                <input 
-                  type="text" 
-                  v-model="fraccionadoSearchQuery" 
-                  list="catalog-products-list-fraccionado" 
-                  @input="handleFraccionadoProductInput" 
-                  class="form-control" 
-                  placeholder="Escribe código o nombre para buscar..." 
-                  :disabled="isViewingOnly || !isAdmin"
-                  style="padding-left: 2rem; height: 32px;"
-                />
-              </div>
-              <datalist id="catalog-products-list-fraccionado">
-                <option 
-                  v-for="p in productos" 
-                  :key="p.codigo" 
-                  :value="p.codigo"
-                  v-show="p.codigo !== form.codigo && p.activo !== false"
-                >
-                  {{ p.nombre }}
-                </option>
-              </datalist>
+              <CustomCombobox 
+                v-model="fraccionadoSearchQuery" 
+                :items="productos.filter(p => p.codigo !== form.codigo && p.activo !== false)" 
+                value-key="codigo"
+                label-key="nombre"
+                input-class="form-control" 
+                placeholder="Escribe código o nombre para buscar..." 
+                :disabled="isViewingOnly || !isAdmin"
+                @input="handleFraccionadoProductInput" 
+                @select="handleFraccionadoProductInput" 
+              />
               
               <!-- Vista previa del producto seleccionado -->
               <div 
                 v-if="selectedFraccionadoProduct" 
-                class="selected-product-badge mt-2 animate-fade"
-                style="display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.6rem; background-color: var(--accent-success-light); border: 1px solid var(--accent-success); font-size: 0.8rem; color: var(--text-primary); border-radius: 0;"
+                class="selected-product-badge mt-2 animate-fade d-flex items-center gap-2 p-2 text-sm"
               >
-                <i class="ph ph-circle-wavy-check text-green" style="font-size: 1rem;"></i>
+                <i class="ph ph-circle-wavy-check text-green text-md"></i>
                 <span>
                   Relacionado con: <strong>{{ selectedFraccionadoProduct.nombre }}</strong>
                 </span>
               </div>
             </div>
             
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
+            <div class="grid-2col">
               <div class="form-group">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
-                  <label class="form-label" style="margin-bottom: 0;">Código *</label>
+                <div class="flex-between-center mb-1">
+                  <label class="form-label mb-0">Código *</label>
                   <button 
                     v-if="isEditing && isAdmin && !isViewingOnly" 
                     type="button" 
-                    class="btn btn-sm btn-secondary" 
-                    style="padding: 1px 7px; font-size: 0.72rem; height: 21px; display: inline-flex; align-items: center; gap: 0.25rem; font-weight: 700; color: #0284c7;"
+                    class="btn btn-sm btn-secondary btn-action-mini text-info font-bold" 
                     @click="openModalCambiarCodigo"
                     title="Modificar el código de este producto en todo el sistema"
                   >
@@ -315,7 +302,7 @@
               </div>
             </div>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
+            <div class="grid-2col">
               <div class="form-group">
                 <label class="form-label">Stock</label>
                 <input type="number" :step="form.tipo_calculo_piezas !== 'unidad' ? '0.001' : '1'" v-model="form.stock" class="form-control" :disabled="isEditing || !isAdmin" />
@@ -323,15 +310,15 @@
             </div>
 
             <div class="form-group mb-2">
-              <label class="form-label" style="font-weight: bold;">Tipo de Producto / Presentación</label>
-              <select v-model="form.tipo_calculo_piezas" class="form-control" style="font-weight: bold;" :disabled="isViewingOnly || !isAdmin">
+              <label class="form-label font-bold">Tipo de Producto / Presentación</label>
+              <select v-model="form.tipo_calculo_piezas" class="form-control font-bold" :disabled="isViewingOnly || !isAdmin">
                 <option value="normal">Pieza (Horma entera)</option>
                 <option value="fraccionado">Fracción (Feteado / Bolsita)</option>
                 <option value="unidad">Unidad (Bulto / Unidad)</option>
               </select>
             </div>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
+            <div class="grid-2col">
               <div v-if="form.tipo_calculo_piezas === 'normal' || !form.tipo_calculo_piezas" class="form-group">
                 <label class="form-label">Peso x Pieza (kg) *</label>
                 <input type="number" step="0.001" v-model="form.peso_pieza" class="form-control" :disabled="isViewingOnly || !isAdmin" required />
@@ -349,11 +336,11 @@
 
               <div class="form-group">
                 <label class="form-label">Piezas Calculadas (Auto)</label>
-                <input type="number" :value="calcularPiezasProducto(form.stock, form)" class="form-control" disabled style="font-weight: bold; color: #16a34a;" />
+                <input type="number" :value="calcularPiezasProducto(form.stock, form)" class="form-control font-bold text-success" disabled />
               </div>
             </div>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
+            <div class="grid-2col">
               <div class="form-group">
                 <label class="form-label">Stock p/ Decomisar</label>
                 <input type="number" :step="form.tipo_calculo_piezas !== 'unidad' ? '0.001' : '1'" v-model="form.kg_decomiso" class="form-control" :disabled="isViewingOnly || !isAdmin" />
@@ -365,66 +352,65 @@
               </div>
             </div>
 
-            <div style="border-top: 1px solid var(--bevel-dark); padding-top: 0.5rem; display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem;">
-              <label style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; cursor: pointer; user-select: none; color: var(--text-primary);">
-                <input type="checkbox" v-model="form.destacado" style="width: 15px; height: 15px; cursor: pointer;" :disabled="isViewingOnly || !isAdmin" />
-                <span style="font-weight: bold; color: var(--accent-warning);"><i class="ph ph-star-fill"></i> Destacado</span>
+            <div class="product-checks-bar grid-2col pt-2">
+              <label class="d-flex items-center gap-1 text-sm cursor-pointer user-select-none text-primary">
+                <input type="checkbox" v-model="form.destacado" class="cursor-pointer check-15" :disabled="isViewingOnly || !isAdmin" />
+                <span class="font-bold text-warning"><i class="ph ph-star-fill"></i> Destacado</span>
               </label>
-              <label style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; cursor: pointer; user-select: none; color: var(--text-primary);">
-                <input type="checkbox" v-model="form.activo" style="width: 15px; height: 15px; cursor: pointer;" :disabled="isViewingOnly || !isAdmin" />
-                <span style="font-weight: bold; color: var(--accent-success);"><i class="ph ph-check-square"></i> Activo (Habilitado)</span>
+              <label class="d-flex items-center gap-1 text-sm cursor-pointer user-select-none text-primary">
+                <input type="checkbox" v-model="form.activo" class="cursor-pointer check-15" :disabled="isViewingOnly || !isAdmin" />
+                <span class="font-bold text-success"><i class="ph ph-check-square"></i> Activo (Habilitado)</span>
               </label>
             </div>
           </div>
 
           <!-- Columna Derecha: Sucursales Habilitadas para Pedido -->
-          <div style="background: var(--bg-secondary); border: 2px solid var(--bevel-dark); border-radius: 0; padding: 1rem; display: flex; flex-direction: column; gap: 0.75rem; box-shadow: var(--inset-shadow); height: 100%;">
-            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--bevel-dark); padding-bottom: 0.5rem;">
+          <div class="panel-inset p-4 d-flex flex-col gap-3 h-full">
+            <div class="panel-header-sub">
               <div>
-                <h4 style="margin: 0; font-weight: bold; font-size: 0.95rem; color: var(--text-primary); display: flex; align-items: center; gap: 0.4rem;">
-                  <i class="ph ph-storefront" style="color: #2563eb; font-size: 1.2rem;"></i> Sucursales Habilitadas para Pedido
+                <h4 class="m-0 font-bold text-base text-primary d-flex items-center gap-1">
+                  <i class="ph ph-storefront text-blue text-lg"></i> Sucursales Habilitadas para Pedido
                 </h4>
-                <p style="font-size: 0.75rem; color: var(--text-secondary); margin: 2px 0 0 0;">
+                <p class="text-xs text-muted m-0">
                   Selecciona las sucursales autorizadas a realizar pedidos de este producto.
                 </p>
               </div>
-              <div v-if="isAdmin && !isViewingOnly" style="display: flex; gap: 0.4rem;">
-                <button type="button" class="btn btn-secondary btn-sm" style="font-size: 0.72rem; padding: 0.2rem 0.5rem;" @click="form.sucursalesHabilitadas = sucursales.map(s => s.id)">
+              <div v-if="isAdmin && !isViewingOnly" class="d-flex gap-1">
+                <button type="button" class="btn btn-secondary btn-sm text-xs" @click="form.sucursalesHabilitadas = sucursales.map(s => s.id)">
                   Marcar Todas
                 </button>
-                <button type="button" class="btn btn-secondary btn-sm" style="font-size: 0.72rem; padding: 0.2rem 0.5rem;" @click="form.sucursalesHabilitadas = []">
+                <button type="button" class="btn btn-secondary btn-sm text-xs" @click="form.sucursalesHabilitadas = []">
                   Desmarcar
                 </button>
               </div>
             </div>
 
-            <div class="table-container" style="flex-grow: 1; max-height: 460px; overflow-y: auto; border: 1px solid var(--bevel-dark); background: var(--bg-window); padding: 0.5rem;">
-              <div style="display: flex; flex-direction: column; gap: 0.4rem;">
+            <div class="table-container sucursales-list-container">
+              <div class="d-flex flex-col gap-1">
                 <label 
                   v-for="suc in sucursales" 
                   :key="suc.id" 
-                  style="display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.75rem; border: 1px solid var(--bevel-light); border-radius: 0; background: var(--bg-primary); cursor: pointer; user-select: none; transition: background 0.15s;"
-                  :style="form.sucursalesHabilitadas.includes(suc.id) ? { borderColor: '#2563eb', background: '#eff6ff' } : {}"
+                  :class="['item-checkbox-row', { 'is-active': form.sucursalesHabilitadas.includes(suc.id) }]"
                 >
                   <input 
                     type="checkbox" 
                     :value="suc.id" 
                     v-model="form.sucursalesHabilitadas" 
                     :disabled="isViewingOnly || !isAdmin"
-                    style="width: 16px; height: 16px; cursor: pointer; accent-color: #2563eb;" 
+                    class="checkbox-input-accent" 
                   />
-                  <span style="font-weight: 600; font-size: 0.85rem; color: var(--text-primary);">
+                  <span class="font-semibold text-sm text-primary">
                     {{ suc.sucursal }}
                   </span>
-                  <span v-if="form.sucursalesHabilitadas.includes(suc.id)" class="badge badge-success ms-auto" style="font-size: 0.7rem; background: #dcfce7; color: #166534; padding: 0.15rem 0.4rem; border-radius: 4px;">
+                  <span v-if="form.sucursalesHabilitadas.includes(suc.id)" class="badge-pill-success ms-auto">
                     Habilitada
                   </span>
-                  <span v-else class="badge badge-secondary ms-auto" style="font-size: 0.7rem; color: var(--text-muted);">
+                  <span v-else class="badge-pill-secondary ms-auto">
                     No disponible
                   </span>
                 </label>
 
-                <div v-if="!sucursales || sucursales.length === 0" style="text-align: center; padding: 1.5rem; color: var(--text-muted); font-style: italic;">
+                <div v-if="!sucursales || sucursales.length === 0" class="text-center p-4 text-muted fst-italic">
                   No hay sucursales registradas en la base de datos.
                 </div>
               </div>
@@ -433,12 +419,12 @@
         </div>
 
         <!-- Barra Inferior de Navegación y Guardado -->
-        <div class="card mt-3" style="display: flex; justify-content: space-between; align-items: center; background: var(--bg-secondary); border: 2px solid var(--bevel-dark); padding: 0.85rem 1.25rem;">
-          <button type="button" class="btn btn-secondary" @click="closeModal" style="display: flex; align-items: center; gap: 0.4rem; font-weight: 700; color: var(--text-primary);">
-            <i class="ph ph-arrow-left" style="color: #2563eb;"></i> Volver a la Tabla de Productos
+        <div class="card mt-3 flex-between-center panel-secondary p-4">
+          <button type="button" class="btn btn-secondary d-flex items-center gap-1 font-bold text-primary" @click="closeModal">
+            <i class="ph ph-arrow-left text-blue"></i> Volver a la Tabla de Productos
           </button>
 
-          <button v-if="isAdmin && !isViewingOnly" type="submit" class="btn btn-primary btn-lg" style="font-weight: 800; padding: 0.6rem 1.4rem;" :disabled="saving">
+          <button v-if="isAdmin && !isViewingOnly" type="submit" class="btn btn-primary btn-lg font-extrabold px-4" :disabled="saving">
             <i class="ph ph-spinner spinner" v-if="saving"></i>
             <i class="ph ph-floppy-disk me-1" v-else></i> Guardar Cambios
           </button>
@@ -452,7 +438,7 @@
         <div class="win-dialog">
           <div class="win-dialog-titlebar">
             <span class="win-dialog-titlebar-text">Confirmar Desactivación</span>
-            <button class="win-dialog-close" @click="itemToDelete = null"><i class="ph ph-x"></i></button>
+            <button class="win-dialog-close" @click="itemToDelete = null">✕</button>
           </div>
           <div class="win-dialog-body">
             <i class="ph ph-warning-circle win-dialog-icon text-red"></i>
@@ -471,41 +457,40 @@
     <!-- Modal Cambiar Código de Producto -->
     <Teleport to="body">
       <div v-if="showModalCambiarCodigo" class="win-dialog-overlay" @mousedown.self="closeModalCambiarCodigo">
-        <div class="win-dialog" style="max-width: 440px; width: 92vw;">
-          <div class="win-dialog-titlebar" style="background-color: var(--accent-primary);">
-            <span class="win-dialog-titlebar-text" style="color: white; font-weight: bold; display: flex; align-items: center; gap: 0.35rem;">
+        <div class="win-dialog dialog-sm">
+          <div class="win-dialog-titlebar dialog-titlebar-primary">
+            <span class="win-dialog-titlebar-text text-white font-bold d-flex items-center gap-1">
               <i class="ph ph-pencil-simple"></i> Cambiar Código de Producto
             </span>
-            <button class="win-dialog-close" style="color: white;" @click="closeModalCambiarCodigo"><i class="ph ph-x"></i></button>
+            <button class="win-dialog-close text-white" @click="closeModalCambiarCodigo">✕</button>
           </div>
-          <div class="win-dialog-body" style="padding: 1.25rem; display: flex; flex-direction: column; gap: 0.85rem;">
-            <div style="background: var(--bg-secondary); border: 1px solid var(--bevel-dark); padding: 0.6rem 0.75rem; font-size: 0.82rem; line-height: 1.4;">
+          <div class="win-dialog-body dialog-body-padded">
+            <div class="dialog-info-card">
               <div><strong>Producto:</strong> {{ form.nombre }}</div>
-              <div><strong>Código Actual:</strong> <span class="font-mono" style="font-weight: bold; color: var(--accent-primary);">{{ form.codigo }}</span></div>
+              <div><strong>Código Actual:</strong> <span class="font-mono font-bold text-orange">{{ form.codigo }}</span></div>
             </div>
 
             <div class="form-group">
-              <label class="form-label" style="font-weight: bold; font-size: 0.82rem;">Nuevo Código *</label>
+              <label class="form-label font-bold text-sm">Nuevo Código *</label>
               <input 
                 type="text" 
                 v-model="nuevoCodigoInput" 
-                class="form-control font-mono" 
+                class="form-control font-mono font-bold text-uppercase text-md" 
                 placeholder="Ej: 1057A" 
                 required 
-                style="font-size: 0.95rem; font-weight: bold; text-transform: uppercase;"
                 @keyup.enter="confirmarCambioCodigo"
                 :disabled="cambiandoCodigo"
               />
             </div>
 
-            <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 2px; padding: 0.5rem 0.65rem; color: #991b1b; font-size: 0.75rem; display: flex; gap: 0.4rem; align-items: flex-start; line-height: 1.35;">
-              <i class="ph ph-warning" style="font-size: 1.1rem; flex-shrink: 0; margin-top: 1px;"></i>
+            <div class="alert-box alert-danger text-xs">
+              <i class="ph ph-warning text-lg flex-shrink-0"></i>
               <span>
                 <strong>Atención:</strong> Esta acción modificará el código del producto y actualizará automáticamente <strong>todo su historial</strong> en la base de datos (stock, pedidos, vencimientos, movimientos y recetas).
               </span>
             </div>
           </div>
-          <div class="win-dialog-footer" style="padding: 0.75rem 1.25rem;">
+          <div class="win-dialog-footer dialog-footer-padded">
             <button class="win-dialog-btn win-dialog-btn-ok" @click="confirmarCambioCodigo" :disabled="cambiandoCodigo || !nuevoCodigoInput.trim()">
               <i class="ph ph-spinner spinner" v-if="cambiandoCodigo"></i>
               {{ cambiandoCodigo ? 'Cambiando...' : 'Confirmar Cambio' }}
@@ -519,29 +504,29 @@
     <!-- Modal Confirmación Eliminación Definitiva -->
     <Teleport to="body">
       <div v-if="showModalEliminarDefinitivo" class="win-dialog-overlay" @mousedown.self="showModalEliminarDefinitivo = false">
-        <div class="win-dialog" style="max-width: 480px; width: 92vw;">
-          <div class="win-dialog-titlebar" style="background-color: #dc2626;">
-            <span class="win-dialog-titlebar-text" style="color: white; font-weight: bold; display: flex; align-items: center; gap: 0.35rem;">
+        <div class="win-dialog dialog-md">
+          <div class="win-dialog-titlebar dialog-titlebar-danger">
+            <span class="win-dialog-titlebar-text text-white font-bold d-flex items-center gap-1">
               <i class="ph ph-warning-octagon"></i> Eliminar Producto Definitivamente
             </span>
-            <button class="win-dialog-close" style="color: white;" @click="showModalEliminarDefinitivo = false"><i class="ph ph-x"></i></button>
+            <button class="win-dialog-close text-white" @click="showModalEliminarDefinitivo = false">✕</button>
           </div>
-          <div class="win-dialog-body" style="padding: 1.25rem; display: flex; flex-direction: column; gap: 0.85rem;">
-            <div style="background: var(--bg-secondary); border: 1px solid var(--bevel-dark); padding: 0.6rem 0.75rem; font-size: 0.82rem; line-height: 1.4;">
+          <div class="win-dialog-body dialog-body-padded">
+            <div class="dialog-info-card">
               <div><strong>Producto:</strong> {{ form.nombre }}</div>
-              <div><strong>Código:</strong> <span class="font-mono" style="font-weight: bold; color: #dc2626;">{{ form.codigo }}</span></div>
+              <div><strong>Código:</strong> <span class="font-mono font-bold text-danger">{{ form.codigo }}</span></div>
             </div>
 
-            <div style="background: #fef2f2; border: 1.5px solid #f87171; border-radius: 4px; padding: 0.75rem; color: #991b1b; font-size: 0.8rem; display: flex; gap: 0.5rem; align-items: flex-start; line-height: 1.4;">
-              <i class="ph ph-warning-circle" style="font-size: 1.4rem; flex-shrink: 0; color: #dc2626;"></i>
+            <div class="alert-box alert-danger">
+              <i class="ph ph-warning-circle text-danger text-xl flex-shrink-0"></i>
               <div>
                 <strong>¿Estás completamente seguro de borrarlo?</strong><br>
                 Esta acción es <strong>definitiva e irreversible</strong>. Se eliminará el producto del catálogo y <strong>todo su historial en la base de datos</strong> (stock en todas las sucursales, lotes/vencimientos, movimientos y recetas).
               </div>
             </div>
           </div>
-          <div class="win-dialog-footer" style="padding: 0.75rem 1.25rem; display: flex; justify-content: flex-end; gap: 0.5rem;">
-            <button class="btn btn-danger" @click="confirmarEliminarDefinitivo" :disabled="eliminandoDefinitivo" style="font-weight: 700;">
+          <div class="win-dialog-footer dialog-footer-padded d-flex justify-end gap-2">
+            <button class="btn btn-danger font-bold" @click="confirmarEliminarDefinitivo" :disabled="eliminandoDefinitivo">
               <i class="ph ph-spinner spinner" v-if="eliminandoDefinitivo"></i>
               <i class="ph ph-trash" v-else></i>
               {{ eliminandoDefinitivo ? 'Eliminando...' : 'Sí, Eliminar Definitivamente' }}
@@ -557,71 +542,70 @@
     <!-- Modal Productos de BlockWMS no encontrados en la BBDD -->
     <Teleport to="body">
       <div v-if="showModalNoEncontradosBlock" class="win-dialog-overlay" @mousedown.self="showModalNoEncontradosBlock = false">
-        <div class="win-dialog" style="max-width: 860px; width: 95vw; max-height: 90vh; display: flex; flex-direction: column;">
-          <div class="win-dialog-titlebar" style="background-color: #d97706;">
-            <span class="win-dialog-titlebar-text" style="color: white; font-weight: bold; display: flex; align-items: center; gap: 0.4rem;">
+        <div class="win-dialog dialog-lg dialog-h-max d-flex flex-col">
+          <div class="win-dialog-titlebar dialog-titlebar-warning">
+            <span class="win-dialog-titlebar-text text-white font-bold d-flex items-center gap-1">
               <i class="ph ph-warning-diamond"></i> Productos en BlockWMS no encontrados en la BBDD ({{ productosNoEncontradosBlock.length }})
             </span>
-            <button class="win-dialog-close" style="color: white;" @click="showModalNoEncontradosBlock = false"><i class="ph ph-x"></i></button>
+            <button class="win-dialog-close text-white" @click="showModalNoEncontradosBlock = false">✕</button>
           </div>
 
-          <div class="win-dialog-body" style="padding: 1.25rem; display: flex; flex-direction: column; gap: 0.9rem; overflow-y: auto; flex: 1;">
+          <div class="win-dialog-body dialog-body-padded overflow-y-auto flex-1">
             
             <!-- Banner Informativo -->
-            <div style="background: rgba(245, 158, 11, 0.15); border: 1.5px solid #d97706; border-radius: 4px; padding: 0.75rem 1rem; color: #fde68a; font-size: 0.84rem; display: flex; gap: 0.6rem; align-items: flex-start; line-height: 1.45;">
-              <i class="ph ph-info" style="font-size: 1.3rem; flex-shrink: 0; color: #fbbf24; margin-top: 2px;"></i>
+            <div class="alert-box alert-warning">
+              <i class="ph ph-info text-warning text-lg flex-shrink-0"></i>
               <div>
                 Durante la sincronización con BlockWMS se encontraron <strong>{{ productosNoEncontradosBlock.length }} productos con stock</strong> en el depósito que <strong>no están registrados en la base de datos</strong> de la aplicación.
-                <div style="margin-top: 0.25rem; color: #fef08a;">
+                <div class="mt-1 text-warning">
                   Podés agregarlos directamente al catálogo usando el botón <strong>"+ Crear"</strong> en cada fila o exportar la lista a Excel.
                 </div>
               </div>
             </div>
 
             <!-- Barra de Búsqueda y Estadísticas -->
-            <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
-              <div class="search-box" style="display: flex; align-items: center; gap: 0.35rem; background: var(--bg-window); border: 1px solid var(--bevel-dark); padding: 0.2rem 0.5rem; height: 28px; width: 280px;">
-                <i class="ph ph-magnifying-glass" style="color: var(--text-secondary); font-size: 0.9rem;"></i>
+            <div class="flex-between-center gap-3 flex-wrap">
+              <div class="search-box filter-chip-box w-280">
+                <i class="ph ph-magnifying-glass text-muted"></i>
                 <input 
                   type="text" 
                   v-model="searchNoEncontradosQuery" 
                   placeholder="Filtrar por código, nombre, EAN..." 
-                  style="border: none; outline: none; font-size: 0.82rem; background: transparent; width: 100%; color: var(--text-primary);"
+                  class="w-full"
                 />
               </div>
 
-              <div style="font-size: 0.82rem; color: var(--text-muted); font-weight: 600;">
-                Stock total no vinculado: <strong style="color: #d97706;">{{ totalKilosNoEncontrados.toFixed(3) }} kg/ud</strong>
+              <div class="text-sm text-muted font-semibold">
+                Stock total no vinculado: <strong class="text-warning">{{ totalKilosNoEncontrados.toFixed(3) }} kg/ud</strong>
               </div>
             </div>
 
             <!-- Tabla de Productos No Encontrados -->
-            <div style="max-height: 380px; overflow-y: auto; border: 1px solid var(--bevel-dark); background: white;">
-              <table class="data-table" style="font-size: 0.82rem; width: 100%; border-collapse: collapse;">
-                <thead style="position: sticky; top: 0; background: var(--bg-secondary); z-index: 1;">
+            <div class="table-container-scrollable">
+              <table class="data-table text-sm w-full">
+                <thead class="sticky-thead">
                   <tr>
-                    <th style="width: 14%; text-align: left;">Código Block</th>
-                    <th style="width: 38%; text-align: left;">Descripción (BlockWMS)</th>
-                    <th style="width: 14%; text-align: right;">Stock Block</th>
-                    <th style="width: 14%; text-align: left;">EAN / Barra</th>
-                    <th style="width: 10%; text-align: left;">Lotes / Ubic.</th>
-                    <th style="width: 10%; text-align: center;">Acción</th>
+                    <th class="w-14 text-left">Código Block</th>
+                    <th class="w-38 text-left">Descripción (BlockWMS)</th>
+                    <th class="w-14 text-right">Stock Block</th>
+                    <th class="w-14 text-left">EAN / Barra</th>
+                    <th class="w-10 text-left">Lotes / Ubic.</th>
+                    <th class="w-10 text-center">Acción</th>
                   </tr>
                 </thead>
                 <tbody>
-                  <tr v-for="item in filteredNoEncontrados" :key="item.codigo" style="border-bottom: 1px solid #e2e8f0;">
-                    <td class="font-mono" style="font-weight: 700; color: #0284c7;">{{ item.codigo }}</td>
-                    <td style="font-weight: 600;">{{ item.nombre }}</td>
-                    <td class="text-right" style="font-weight: 700; color: #16a34a;">{{ Number(item.cantidad_fisica).toFixed(3) }}</td>
-                    <td class="font-mono text-muted" style="font-size: 0.76rem;">{{ item.ean !== '-' ? item.ean : '—' }}</td>
-                    <td style="font-size: 0.74rem; color: var(--text-muted);" :title="`Lotes: ${item.lote} | Ubic: ${item.ubicacion}`">
+                  <tr v-for="item in filteredNoEncontrados" :key="item.codigo" class="border-bottom-bevel">
+                    <td class="font-mono font-bold text-info">{{ item.codigo }}</td>
+                    <td class="font-semibold">{{ item.nombre }}</td>
+                    <td class="text-right font-bold text-success">{{ Number(item.cantidad_fisica).toFixed(3) }}</td>
+                    <td class="font-mono text-muted text-xs">{{ item.ean !== '-' ? item.ean : '—' }}</td>
+                    <td class="text-xs text-muted" :title="`Lotes: ${item.lote} | Ubic: ${item.ubicacion}`">
                       {{ item.lote !== '-' ? item.lote : (item.ubicacion !== '-' ? item.ubicacion : '—') }}
                     </td>
                     <td class="text-center">
                       <button 
                         v-if="isAdmin" 
-                        class="btn btn-sm btn-primary" 
-                        style="padding: 2px 8px; font-size: 0.72rem; height: 22px; display: inline-flex; align-items: center; gap: 0.2rem; font-weight: 700;"
+                        class="btn btn-sm btn-primary btn-action-mini font-bold" 
                         @click="crearProductoDesdeBlock(item)"
                         title="Crear este producto en el catálogo con los datos de Block"
                       >
@@ -630,7 +614,7 @@
                     </td>
                   </tr>
                   <tr v-if="filteredNoEncontrados.length === 0">
-                    <td colspan="6" class="text-center text-muted" style="padding: 1.5rem;">
+                    <td colspan="6" class="text-center text-muted p-4">
                       No hay productos que coincidan con el filtro.
                     </td>
                   </tr>
@@ -640,9 +624,9 @@
 
           </div>
 
-          <div class="win-dialog-footer" style="padding: 0.75rem 1.25rem; display: flex; justify-content: space-between; align-items: center;">
-            <button class="btn btn-secondary" @click="exportarNoEncontradosExcel" style="font-size: 0.8rem; display: inline-flex; align-items: center; gap: 0.3rem;">
-              <i class="ph ph-file-xls text-orange" style="font-size: 1rem;"></i> Exportar a Excel
+          <div class="win-dialog-footer dialog-footer-padded flex-between-center">
+            <button class="btn btn-secondary d-inline-flex items-center gap-1 text-sm" @click="exportarNoEncontradosExcel">
+              <i class="ph ph-file-xls text-orange text-md"></i> Exportar a Excel
             </button>
             <button class="win-dialog-btn" @click="showModalNoEncontradosBlock = false">
               Cerrar
@@ -661,17 +645,17 @@
       <table class="print-sheet-table">
         <thead>
           <tr>
-            <th style="width: 120px; text-align: left;">CÓDIGO</th>
-            <th style="text-align: left;">PRODUCTO</th>
-            <th style="width: 100px; text-align: center;">PIEZAS</th>
-            <th style="width: 150px; text-align: center;">STOCK</th>
+            <th class="col-codigo text-left">CÓDIGO</th>
+            <th class="text-left">PRODUCTO</th>
+            <th class="col-piezas text-center">PIEZAS</th>
+            <th class="col-stock text-center">STOCK</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="p in filteredAndSortedProductos" :key="p.codigo">
             <td><strong>{{ p.codigo }}</strong></td>
             <td>{{ p.nombre }}</td>
-            <td style="text-align: center;">{{ p.cantidad_piezas }}</td>
+            <td class="text-center">{{ p.cantidad_piezas }}</td>
             <td class="empty-stock-cell"></td>
           </tr>
         </tbody>
@@ -909,6 +893,7 @@ const alert = ref({
 
 const searchQuery = ref('')
 const showTodosProductos = ref(false)
+const showSoloDestacados = ref(false)
 const filterStatus = ref('todos')
 const sortKey = ref('nombre')
 const sortOrder = ref(1) // 1 = asc, -1 = desc
@@ -938,6 +923,11 @@ const filteredAndSortedProductos = computed(() => {
     result = result.filter(p => p.activo !== false)
   } else if (filterStatus.value === 'con_fraccionado') {
     result = result.filter(p => p.codigo_fraccionado && p.codigo_fraccionado.trim() !== '')
+  }
+
+  // Filtro de solo destacados
+  if (showSoloDestacados.value) {
+    result = result.filter(p => p.destacado === true || p.destacado === 1 || p.destacado === 'true' || p.destacado === '1')
   }
 
   // Búsqueda
@@ -1109,11 +1099,12 @@ const isViewingOnly = ref(false)
 
 const openModal = async (producto = null) => {
   if (producto) {
-    isViewingOnly.value = true
+    isViewingOnly.value = !isAdmin.value
     isEditing.value = true
     form.value = { 
       ...defaultForm,
       ...producto,
+      destacado: Boolean(producto.destacado),
       proveedor_id: producto.proveedor_id || null,
       vencimientosList: producto.vencimientosList ? [...producto.vencimientosList] : [],
       sucursalesHabilitadas: []
@@ -1647,6 +1638,97 @@ th i {
 .empty-stock-cell {
   background-color: #ffffff !important;
   min-width: 150px;
+}
+
+.search-header-input {
+  border: none;
+  outline: none;
+  font-size: 0.8rem;
+  background: transparent;
+  width: 150px;
+  color: var(--text-primary);
+}
+
+.selected-product-badge {
+  background-color: var(--accent-success-light);
+  border: 1px solid var(--accent-success);
+  color: var(--text-primary);
+}
+
+.btn-action-mini {
+  padding: 1px 7px;
+  font-size: 0.72rem;
+  height: 21px;
+}
+
+.check-15 {
+  width: 15px;
+  height: 15px;
+}
+
+.product-checks-bar {
+  border-top: 1px solid var(--bevel-dark);
+  padding-top: 0.5rem;
+}
+
+.sucursales-list-container {
+  flex-grow: 1;
+  max-height: 460px;
+  overflow-y: auto;
+  border: 1px solid var(--bevel-dark);
+  background: var(--bg-window);
+  padding: 0.5rem;
+}
+
+.checkbox-input-accent {
+  width: 16px;
+  height: 16px;
+  cursor: pointer;
+  accent-color: #2563eb;
+}
+
+.text-uppercase {
+  text-transform: uppercase;
+}
+
+.dialog-h-max {
+  max-height: 90vh;
+}
+
+.w-280 {
+  width: 280px;
+}
+
+.table-container-scrollable {
+  max-height: 380px;
+  overflow-y: auto;
+  border: 1.5px solid var(--bevel-dark);
+  background: var(--bg-window);
+}
+
+.sticky-thead {
+  position: sticky;
+  top: 0;
+  background: var(--bg-secondary);
+  z-index: 1;
+}
+
+.w-14 { width: 14%; }
+.w-38 { width: 38%; }
+.w-10 { width: 10%; }
+
+.border-bottom-bevel {
+  border-bottom: 1px solid var(--bevel-dark);
+}
+
+.col-codigo {
+  width: 120px;
+}
+.col-piezas {
+  width: 100px;
+}
+.col-stock {
+  width: 150px;
 }
 </style>
 

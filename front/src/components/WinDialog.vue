@@ -36,7 +36,7 @@ const copyDetails = async () => {
 <template>
   <Teleport to="body">
     <div v-if="isVisible" class="win-dialog-overlay" @click.self="dialogType === 'confirm' ? cancel() : accept()">
-      <div class="win-dialog" :style="{ maxWidth: dialogDetails ? '560px' : '440px', width: '90%' }">
+      <div class="win-dialog" :class="dialogDetails ? 'dialog-md' : 'dialog-sm'">
         <!-- Title bar -->
         <div class="win-dialog-titlebar">
           <span class="win-dialog-titlebar-text">{{ dialogTitle }}</span>
@@ -44,58 +44,47 @@ const copyDetails = async () => {
         </div>
 
         <!-- Body -->
-        <div class="win-dialog-body" style="display: flex; flex-direction: column; gap: 0.75rem;">
-          <div style="display: flex; gap: 0.75rem; align-items: flex-start;">
-            <div class="win-dialog-icon" style="flex-shrink: 0;">
-              <i v-if="dialogType === 'success'" class="ph ph-check-circle" style="color:#2e7d32;font-size:2rem"></i>
-              <i v-else-if="dialogType === 'error'" class="ph ph-x-circle" style="color:#c62828;font-size:2rem"></i>
-              <i v-else-if="dialogType === 'warning'" class="ph ph-warning" style="color:#e65100;font-size:2rem"></i>
-              <i v-else-if="dialogType === 'confirm'" class="ph ph-question" style="color:#1565c0;font-size:2rem"></i>
-              <i v-else class="ph ph-info" style="color:#1565c0;font-size:2rem"></i>
-            </div>
-            <div style="flex-grow: 1;">
-              <p class="win-dialog-msg" style="margin: 0; white-space: pre-wrap; line-height: 1.4;">{{ dialogMessage }}</p>
-            </div>
+        <div class="win-dialog-body d-flex flex-col gap-3">
+          <div>
+            <p class="win-dialog-msg m-0 win-dialog-msg-formatted">{{ dialogMessage }}</p>
           </div>
 
           <!-- Bloque de detalles técnicos colapsable -->
-          <div v-if="dialogDetails" style="border-top: 1px dashed var(--bevel-dark); padding-top: 0.5rem; margin-top: 0.25rem;">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div v-if="dialogDetails" class="win-dialog-details-wrapper">
+            <div class="flex-between-center">
               <button 
-                type="button"
+                type="button" 
                 @click="showDetails = !showDetails" 
-                style="background: none; border: none; color: #1565c0; cursor: pointer; font-size: 0.78rem; font-weight: bold; padding: 0; display: flex; align-items: center; gap: 0.25rem;"
+                class="btn-toggle-details"
               >
-                <i :class="['ph', showDetails ? 'ph-caret-up' : 'ph-caret-down']"></i>
-                {{ showDetails ? 'Ocultar detalles técnicos' : 'Ver detalles técnicos' }}
+                {{ showDetails ? '▲ Ocultar detalles técnicos' : '▼ Ver detalles técnicos' }}
               </button>
 
               <button 
-                type="button"
-                @click="copyDetails"
-                style="background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 3px; cursor: pointer; font-size: 0.72rem; padding: 2px 6px; display: flex; align-items: center; gap: 0.25rem;"
+                type="button" 
+                @click="copyDetails" 
+                class="btn-copy-details" 
                 title="Copiar reporte completo para soporte"
               >
-                <i :class="['ph', copied ? 'ph-check' : 'ph-copy']"></i>
                 {{ copied ? '¡Copiado!' : 'Copiar detalle' }}
               </button>
             </div>
 
-            <div v-if="showDetails" style="margin-top: 0.5rem; background-color: #0f172a; color: #38bdf8; font-family: monospace; font-size: 0.75rem; padding: 0.6rem; border-radius: 4px; max-height: 180px; overflow-y: auto; white-space: pre-wrap; word-break: break-all;">
+            <div v-if="showDetails" class="win-dialog-console">
               <div v-if="dialogDetails.status || dialogDetails.method">
-                <strong style="color: #f43f5e;">Petición:</strong> {{ dialogDetails.method || 'GET' }} {{ dialogDetails.url || dialogDetails.path || '' }}
+                <strong class="console-label-req">Petición:</strong> {{ dialogDetails.method || 'GET' }} {{ dialogDetails.url || dialogDetails.path || '' }}
                 <span v-if="dialogDetails.status"> | Status: <strong>{{ dialogDetails.status }}</strong></span>
               </div>
-              <div v-if="dialogDetails.error" style="margin-top: 0.25rem;">
-                <strong style="color: #f43f5e;">Error:</strong> {{ dialogDetails.error }}
+              <div v-if="dialogDetails.error" class="mt-1">
+                <strong class="console-label-err">Error:</strong> {{ dialogDetails.error }}
               </div>
-              <div v-if="dialogDetails.detalles" style="margin-top: 0.25rem; color: #94a3b8;">
-                <strong style="color: #fbbf24;">Detalles:</strong> {{ typeof dialogDetails.detalles === 'object' ? JSON.stringify(dialogDetails.detalles, null, 2) : dialogDetails.detalles }}
+              <div v-if="dialogDetails.detalles" class="mt-1 console-muted">
+                <strong class="console-label-warn">Detalles:</strong> {{ typeof dialogDetails.detalles === 'object' ? JSON.stringify(dialogDetails.detalles, null, 2) : dialogDetails.detalles }}
               </div>
-              <div v-if="dialogDetails.stack" style="margin-top: 0.25rem; color: #64748b;">
-                <strong style="color: #fbbf24;">Stack:</strong> {{ dialogDetails.stack }}
+              <div v-if="dialogDetails.stack" class="mt-1 console-stack">
+                <strong class="console-label-warn">Stack:</strong> {{ dialogDetails.stack }}
               </div>
-              <div v-if="!dialogDetails.status && !dialogDetails.error && !dialogDetails.stack" style="color: #cbd5e1;">
+              <div v-if="!dialogDetails.status && !dialogDetails.error && !dialogDetails.stack" class="console-plain">
                 {{ JSON.stringify(dialogDetails, null, 2) }}
               </div>
             </div>
@@ -116,3 +105,71 @@ const copyDetails = async () => {
     </div>
   </Teleport>
 </template>
+
+<style scoped>
+.icon-dialog {
+  font-size: 2rem;
+}
+.icon-dialog-success { color: #2e7d32; }
+.icon-dialog-error   { color: #c62828; }
+.icon-dialog-warning { color: #e65100; }
+.icon-dialog-info    { color: #1565c0; }
+
+.win-dialog-msg-formatted {
+  white-space: pre-wrap;
+  line-height: 1.4;
+}
+
+.win-dialog-details-wrapper {
+  border-top: 1px dashed var(--bevel-dark);
+  padding-top: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.btn-toggle-details {
+  background: none;
+  border: none;
+  color: var(--accent-info, #1565c0);
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: bold;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.btn-copy-details {
+  background: var(--bg-tertiary);
+  border: 1px solid var(--bevel-dark);
+  border-radius: 3px !important;
+  cursor: pointer;
+  font-size: 0.72rem;
+  padding: 2px 6px;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--text-primary);
+}
+
+.win-dialog-console {
+  margin-top: 0.5rem;
+  background-color: #0f172a;
+  color: #38bdf8;
+  font-family: monospace;
+  font-size: 0.75rem;
+  padding: 0.6rem;
+  border-radius: 4px;
+  max-height: 180px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.console-label-req { color: #f43f5e; }
+.console-label-err { color: #f43f5e; }
+.console-label-warn { color: #fbbf24; }
+.console-muted { color: #94a3b8; }
+.console-stack { color: #64748b; }
+.console-plain { color: #cbd5e1; }
+</style>

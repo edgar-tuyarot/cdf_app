@@ -21,6 +21,7 @@ router.post('/sync-stock', wmsController.syncStock);
 // Motivos y ejecución de Ajustes de Stock en WMS
 router.get('/motivos', wmsController.getMotivos);
 router.post('/ajuste', wmsController.ejecutarAjuste);
+router.get('/ajustes-recientes', wmsController.getUltimosAjustesDirectos);
 
 
 // Consulta de Stock por Sucursales (Consolidado por Sitio)

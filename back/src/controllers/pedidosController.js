@@ -1,4 +1,4 @@
-const { Pedido, ProductoPedido, Producto, Fraccionado, DescuentoStock, ProductoVencimiento, Sucursal, PedidoSinStock, PedidoArmadoItem, LogArmadoPedido, ProductoStock, Ubicacion, sequelize } = require('../models');
+const { Pedido, ProductoPedido, Producto, Fraccionado, DescuentoStock, ProductoVencimiento, Sucursal, PedidoSinStock, PedidoArmadoItem, LogArmadoPedido, ProductoStock, Ubicacion, Notificacion, sequelize } = require('../models');
 const { Op } = require('sequelize');
 const { enviarMailConfirmacion } = require('../utils/email');
 const wmsService = require('../services/wmsService');
@@ -174,19 +174,7 @@ exports.crearPedido = async (req, res) => {
       }
     }
 
-    if (Array.isArray(items) && items.length > 0) {
-      for (const item of items) {
-        const { pieza, fraccion } = item;
-        if (tipoSucursal === 'con_sector' && fraccion && parseFloat(fraccion) > 0) {
-          await transaction.rollback();
-          return res.status(400).json({ error: `La sucursal "${sucursal}" es de tipo "con_sector" y sólo puede pedir piezas (no fraccionados).` });
-        }
-        if (tipoSucursal === 'express' && pieza && parseInt(pieza, 10) > 0) {
-          await transaction.rollback();
-          return res.status(400).json({ error: `La sucursal "${sucursal}" es de tipo "express" y sólo puede pedir productos fraccionados (no piezas).` });
-        }
-      }
-    }
+
 
     // 1. Crear el pedido principal
     const nuevoPedido = await Pedido.create({
@@ -287,6 +275,20 @@ exports.crearPedido = async (req, res) => {
         });
     }
 
+    // Emitir notificación del nuevo pedido con el nombre de la sucursal
+    try {
+      const nombreSucursal = sucursal || 'Sin Sucursal';
+      await Notificacion.create({
+        mensaje: `Nuevo pedido #${nuevoPedido.id} creado para la sucursal "${nombreSucursal}".`,
+        rol: null,
+        tipo: 'info',
+        origen: 'pedidos',
+        id_ubicacion: nuevoPedido.id_ubicacion || req.ubicacionId || null
+      });
+    } catch (notifErr) {
+      console.error('[pedidosController] Error al crear notificación de nuevo pedido:', notifErr.message);
+    }
+
     res.status(201).json({
       mensaje: 'Pedido y productos registrados exitosamente',
       pedido: pedidoCompleto
@@ -329,30 +331,6 @@ exports.actualizarPedido = async (req, res) => {
       if (!Array.isArray(items)) {
         await transaction.rollback();
         return res.status(400).json({ error: 'El campo "items" debe ser un array.' });
-      }
-      for (const item of items) {
-        const { pieza, fraccion } = item;
-        if (tipoSucursal === 'con_sector' && fraccion && parseFloat(fraccion) > 0) {
-          await transaction.rollback();
-          return res.status(400).json({ error: `La sucursal "${targetSucursalName}" es de tipo "con_sector" y sólo puede pedir piezas (no fraccionados).` });
-        }
-        if (tipoSucursal === 'express' && pieza && parseInt(pieza, 10) > 0) {
-          await transaction.rollback();
-          return res.status(400).json({ error: `La sucursal "${targetSucursalName}" es de tipo "express" y sólo puede pedir productos fraccionados (no piezas).` });
-        }
-      }
-    } else if (sucursal !== undefined) {
-      // Se cambió la sucursal pero no los items, validar contra items existentes
-      const itemsExistentes = await ProductoPedido.findAll({ where: { id_pedido: id }, transaction });
-      for (const item of itemsExistentes) {
-        if (tipoSucursal === 'con_sector' && item.fraccion && parseFloat(item.fraccion) > 0) {
-          await transaction.rollback();
-          return res.status(400).json({ error: `La sucursal "${targetSucursalName}" es de tipo "con_sector" y no es compatible con el pedido existente que contiene productos fraccionados.` });
-        }
-        if (tipoSucursal === 'express' && item.pieza && parseInt(item.pieza, 10) > 0) {
-          await transaction.rollback();
-          return res.status(400).json({ error: `La sucursal "${targetSucursalName}" es de tipo "express" y no es compatible con el pedido existente que contiene piezas.` });
-        }
       }
     }
 
@@ -660,11 +638,6 @@ exports.uploadExcel = async (req, res) => {
         for (const item of itemsArray) {
           let piezaFinal = item.pieza;
           let fraccionFinal = item.fraccion;
-          if (tipoSucursal === 'con_sector') {
-            fraccionFinal = 0;
-          } else if (tipoSucursal === 'express') {
-            piezaFinal = 0;
-          }
 
           // Validar que el producto exista en la base de datos para cumplir FK
           const productoExiste = await Producto.findByPk(item.codigo_producto, { transaction });
@@ -693,6 +666,20 @@ exports.uploadExcel = async (req, res) => {
       }
 
       await transaction.commit();
+
+      if (creadosCount > 0) {
+        try {
+          await Notificacion.create({
+            mensaje: `Se crearon ${creadosCount} nuevos pedidos desde carga masiva de Excel.`,
+            rol: null,
+            tipo: 'info',
+            origen: 'pedidos',
+            id_ubicacion: req.ubicacionId || null
+          });
+        } catch (notifErr) {
+          console.error('[pedidosController] Error al crear notificación masiva:', notifErr.message);
+        }
+      }
 
       res.status(201).json({
         mensaje: 'Carga masiva de pedidos procesada con éxito.',

@@ -11,11 +11,11 @@
 
     <!-- Banner de Alertas -->
     <div v-if="alert.show" :class="['alert-box mb-3 alert-touch animate-fade', alert.type]" id="alert-banner">
-      <div style="display: flex; align-items: center; gap: 0.5rem;">
+      <div class="flex-center-y gap-2">
         <i class="ph" :class="alert.type === 'error' ? 'ph-warning-circle' : 'ph-check-circle'"></i>
         <span>{{ alert.message }}</span>
       </div>
-      <button class="alert-close" @click="alert.show = false"><i class="ph ph-x"></i></button>
+      <button class="alert-close" @click="alert.show = false">✕</button>
     </div>
 
     <!-- CONTENEDOR DE PASOS DINÁMICOS -->
@@ -24,15 +24,15 @@
         
         <!-- PASO 1: DATOS SUCURSAL (Centrada) -->
         <div v-if="currentStep === 1" key="step1" class="step-wrapper step-1-centered animate-fade">
-          <div class="card shadow-bevel mx-auto" style="max-width: 480px; width: 100%;">
+          <div class="card shadow-bevel mx-auto card-step1">
             <div class="card-header bg-secondary-touch">
               <span class="card-title text-sm"><i class="ph ph-storefront"></i> 1. Destino y Datos del Pedido</span>
             </div>
-            <div class="card-body padding-md" style="background-color: var(--bg-window); display: flex; flex-direction: column; gap: 1rem;">
+            <div class="card-body padding-md card-body-step1">
               
               <div class="form-group">
                 <label class="form-label text-xs font-bold text-secondary">Sucursal de Destino *</label>
-                <select v-model="selectedSucursal" class="form-control select-touch" required style="padding: 0 0.5rem; height: 40px;" @change="handleSucursalChange">
+                <select v-model="selectedSucursal" class="form-control select-touch select-sucursal-step1" required @change="handleSucursalChange">
                   <option :value="null">-- Seleccione una sucursal --</option>
                   <option v-for="suc in sucursales" :key="suc.id" :value="suc">
                     🏬 N° {{ suc.numero }} - {{ suc.sucursal }}
@@ -59,16 +59,15 @@
         <div v-else key="step2" class="step-wrapper step-2-grid animate-fade">
           
           <!-- Resumen de Destino Seleccionado -->
-          <div v-if="selectedSucursal" class="selected-sucursal-summary animate-fade" style="margin-bottom: 1.25rem;">
-            <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.6rem 0.85rem; background-color: var(--accent-primary-light); border: 2px solid var(--accent-primary); border-radius: 0; gap: 0.5rem;">
-              <span style="font-size: 0.8rem; font-weight: bold; color: var(--text-primary);">
+          <div v-if="selectedSucursal" class="selected-sucursal-summary animate-fade mb-4">
+            <div class="selected-sucursal-box">
+              <span class="selected-sucursal-text">
                 🏬 Cargando para: <strong class="text-green">N° {{ selectedSucursal.numero }} - {{ selectedSucursal.sucursal }}</strong>
               </span>
               <button 
                 v-if="!isLoggedAsSucursal"
                 type="button" 
-                class="btn btn-secondary btn-touch-sm" 
-                style="height: 26px !important; font-size: 0.7rem !important; border-color: var(--bevel-dark); padding: 0 0.5rem;"
+                class="btn btn-secondary btn-touch-sm btn-change-sucursal" 
                 @click="goToStep(1)"
               >
                 <i class="ph ph-pencil"></i> Cambiar Sucursal
@@ -117,20 +116,19 @@
 
             <!-- COLUMNA 1: BUSCADOR Y PRODUCTOS (50%) -->
             <div class="card shadow-bevel">
-              <div class="card-header bg-secondary-touch" style="display: flex; justify-content: space-between; align-items: center;">
+              <div class="card-header bg-secondary-touch flex-between-center">
                 <span class="card-title text-sm"><i class="ph ph-magnifying-glass"></i> Catálogo de Productos</span>
                 <!-- Botón de Impresión PDF -->
                 <button 
                   type="button" 
-                  class="btn btn-secondary btn-touch-sm" 
-                  style="height: 28px !important; font-size: 0.72rem !important; border-color: var(--bevel-dark); padding: 0 0.5rem;"
+                  class="btn btn-secondary btn-touch-sm btn-print-sheet" 
                   @click="printCatalog"
                   title="Imprimir planilla de pedido en PDF"
                 >
                   <i class="ph ph-printer"></i> Imprimir Planilla (PDF)
                 </button>
               </div>
-              <div class="card-body padding-md" style="display: flex; flex-direction: column; gap: 0.75rem;">
+              <div class="card-body padding-md flex-col gap-2">
                 
                 <!-- Buscador Superior -->
                 <div class="form-group">
@@ -142,9 +140,7 @@
                       v-model="searchProductQuery" 
                       placeholder="Filtrar por código o nombre..." 
                     />
-                    <button v-if="searchProductQuery" class="clear-search-btn" @click="searchProductQuery = ''">
-                      <i class="ph ph-x"></i>
-                    </button>
+                    <button v-if="searchProductQuery" class="clear-search-btn" @click="searchProductQuery = ''">✕</button>
                   </div>
                 </div>
 
@@ -154,7 +150,7 @@
                 </div>
 
                 <!-- PLANILLA DE PRODUCTOS (Con columnas de Pieza y Fraccionado, y altura compacta) -->
-                <div v-else class="access-datasheet-container" style="max-height: 500px !important; overflow-y: auto;">
+                <div v-else class="access-datasheet-container catalog-datasheet-scroll">
                   <table class="access-table">
                     <thead>
                       <tr>
@@ -171,21 +167,19 @@
                         :class="{ 'row-active': (basket[p.codigo]?.piezaValue > 0 || basket[p.codigo]?.fraccionValue > 0) }"
                       >
                         <td class="col-code font-mono">{{ p.codigo }}</td>
-                        <td class="col-product font-bold" style="font-size: 0.82rem;">
+                        <td class="col-product font-bold text-sm-custom">
                           {{ p.nombre }}
-                          <span v-if="isFractionedProduct(p)" class="badge badge-primary font-bold text-xs" style="margin-left: 0.35rem; padding: 1px 4px;">Frac</span>
+                          <span v-if="isFractionedProduct(p)" class="badge badge-primary font-bold text-xs badge-frac">Frac</span>
                         </td>
                         <td class="col-input">
                           <input 
                             type="text" 
                             inputmode="numeric"
                             pattern="[0-9]*"
-                            :placeholder="p.tipo_calculo_piezas === 'fraccionado' || (selectedSucursal && selectedSucursal.tipo === 'express') ? 'N/A' : '0'"
+                            placeholder="0"
                             v-model="basket[p.codigo].piezaValue" 
                             @input="basket[p.codigo].piezaValue = String(basket[p.codigo].piezaValue).replace(/[^0-9]/g, '')"
                             class="access-input-cell"
-                            :disabled="p.tipo_calculo_piezas === 'fraccionado' || (selectedSucursal && selectedSucursal.tipo === 'express')"
-                            :title="p.tipo_calculo_piezas === 'fraccionado' ? 'Producto fraccionado' : (selectedSucursal && selectedSucursal.tipo === 'express' ? 'Sucursales Express no pueden pedir piezas' : '')"
                           />
                         </td>
                         <td class="col-input">
@@ -193,12 +187,10 @@
                             type="text" 
                             inputmode="numeric"
                             pattern="[0-9]*"
-                            :placeholder="p.tipo_calculo_piezas === 'normal' || (selectedSucursal && selectedSucursal.tipo === 'con_sector') ? 'N/A' : '0'"
+                            placeholder="0"
                             v-model="basket[p.codigo].fraccionValue" 
                             @input="basket[p.codigo].fraccionValue = String(basket[p.codigo].fraccionValue).replace(/[^0-9]/g, '')"
                             class="access-input-cell font-bold text-green"
-                            :disabled="p.tipo_calculo_piezas === 'normal' || (selectedSucursal && selectedSucursal.tipo === 'con_sector')"
-                            :title="p.tipo_calculo_piezas === 'normal' ? 'Producto de horma entera' : (selectedSucursal && selectedSucursal.tipo === 'con_sector' ? 'Sucursales con Sector no pueden pedir fraccionados' : '')"
                           />
                         </td>
                       </tr>
@@ -216,47 +208,45 @@
             <div class="card shadow-bevel">
               <div class="card-header bg-secondary-touch">
                 <span class="card-title text-sm"><i class="ph ph-shopping-bag-open"></i> Detalle del Pedido</span>
-                <span class="badge badge-primary font-bold" style="font-size: 0.72rem;">
+                <span class="badge badge-primary font-bold text-xxs">
                   {{ basketItems.length }} Ítems
                 </span>
               </div>
-              <div class="card-body padding-md" style="display: flex; flex-direction: column; gap: 1rem; min-height: 300px; justify-content: space-between;">
+              <div class="card-body padding-md card-body-basket">
                 
-                <div style="display: flex; flex-direction: column; gap: 0.5rem; flex: 1;">
+                <div class="flex-col gap-2 flex-1">
                   
-                  <div v-if="basketItems.length === 0" class="empty-state py-5 text-center" style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%;">
-                    <i class="ph ph-shopping-bag icon-xl text-muted" style="font-size: 3rem; margin-bottom: 0.5rem;"></i>
+                  <div v-if="basketItems.length === 0" class="empty-state py-5 text-center flex-center-col h-100">
+                    <i class="ph ph-shopping-bag text-5xl mb-2 text-muted"></i>
                     <p class="text-xs text-muted">Aún no has cargado ningún producto.</p>
-                    <p class="text-2xs text-muted" style="margin-top: 2px;">Ingresa cantidades en la columna central para comenzar.</p>
+                    <p class="text-2xs text-muted mt-05">Ingresa cantidades en la columna central para comenzar.</p>
                   </div>
 
                   <!-- Listado Scrollable de Productos Cargados -->
-                  <div v-else class="basket-scrollable-container" style="max-height: 550px; overflow-y: auto; display: flex; flex-direction: column; gap: 0.4rem; padding-right: 2px;">
+                  <div v-else class="basket-scrollable-container basket-items-scroll">
                     <div 
                       v-for="item in basketItems" 
                       :key="item.codigo" 
                       class="basket-item-row"
-                      style="display: flex; justify-content: space-between; align-items: center; padding: 0.55rem 0.65rem; background-color: var(--bg-window); border: 2px solid var(--bevel-dark); border-radius: 0; gap: 0.5rem;"
                     >
-                      <div style="display: flex; flex-direction: column; min-width: 0; flex: 1;">
+                      <div class="flex-col min-w-0 flex-1">
                         <span class="font-bold text-xs truncate-name">{{ item.nombre }}</span>
                         <span class="font-mono text-3xs text-muted">#{{ item.codigo }}</span>
                       </div>
                       
-                      <div style="display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0;">
-                        <div style="display: flex; flex-direction: column; align-items: flex-end; font-size: 0.75rem; font-weight: bold;" class="font-mono">
+                      <div class="flex-center-y gap-2 flex-shrink-0">
+                        <div class="flex-col items-end text-xs fw-bold font-mono">
                           <span v-if="item.piezaValue > 0" class="text-primary">{{ item.piezaValue }} pz</span>
                           <span v-if="item.fraccionValue > 0" class="text-green">{{ item.fraccionValue }} fr</span>
                         </div>
                         
                         <button 
                           type="button" 
-                          class="btn btn-secondary btn-touch-sm text-red" 
-                          style="padding: 2px 6px; border-color: var(--accent-danger); height: 26px !important; display: flex; align-items: center; justify-content: center;"
-                          @click="removeItemFromBasket(item.codigo)"
+                          class="btn btn-secondary btn-touch-sm text-red btn-remove-basket-item" 
+                          @click="removeItemFromBasket(item.codigo)" 
                           title="Quitar"
                         >
-                          <i class="ph ph-trash"></i>
+                          Quitar
                         </button>
                       </div>
                     </div>
@@ -265,14 +255,13 @@
                 </div>
 
                 <!-- Botón de Envío e Instrucción -->
-                <div style="border-top: 2px solid var(--bevel-dark); padding-top: 1rem; margin-top: 0.5rem;">
+                <div class="basket-submit-container">
                   <button 
                     type="button" 
-                    class="btn btn-confirm-giant w-full" 
+                    class="btn btn-confirm-giant w-full btn-submit-pedido" 
                     @click="submitOrder"
                     :disabled="submittingOrder || basketItems.length === 0 || !selectedSucursal"
                     id="btn-submit-order"
-                    style="height: 52px !important; font-size: 0.95rem !important;"
                   >
                     <i class="ph ph-spinner spinner" v-if="submittingOrder"></i>
                     <i class="ph ph-floppy-disk" v-else></i>
@@ -407,18 +396,6 @@ const handleSucursalChange = async () => {
     if (!orderCode.value) {
       orderCode.value = generateOrderCode()
     }
-    const tipo = selectedSucursal.value.tipo
-    if (tipo === 'con_sector') {
-      // Borrar todas las cantidades fraccionadas si es con_sector (solo permite piezas)
-      Object.keys(basket.value).forEach(k => {
-        basket.value[k].fraccionValue = ''
-      })
-    } else if (tipo === 'express') {
-      // Borrar todas las piezas si es express (solo permite fraccionados)
-      Object.keys(basket.value).forEach(k => {
-        basket.value[k].piezaValue = ''
-      })
-    }
 
     // Cargar permisos de productos habilitados para esta sucursal
     loadingEnabledProducts.value = true
@@ -458,15 +435,6 @@ const filteredProductos = computed(() => {
     list = list.filter(p => enabledProductCodes.value.includes(p.codigo))
   }
 
-  // Excluir productos que tengan ambas opciones deshabilitadas para la sucursal seleccionada
-  if (selectedSucursal.value) {
-    list = list.filter(p => {
-      const piezasDisabled = p.tipo_calculo_piezas === 'fraccionado' || selectedSucursal.value.tipo === 'express'
-      const fraccionesDisabled = p.tipo_calculo_piezas === 'normal' || selectedSucursal.value.tipo === 'con_sector'
-      return !(piezasDisabled && fraccionesDisabled)
-    })
-  }
-
   const q = searchProductQuery.value.trim().toLowerCase()
   if (q) {
     list = list.filter(p => {
@@ -490,15 +458,6 @@ const destacadosProductos = computed(() => {
   // Filtrar por productos habilitados para la sucursal
   if (selectedSucursal.value) {
     list = list.filter(p => enabledProductCodes.value.includes(p.codigo))
-  }
-
-  // Excluir productos que tengan ambas opciones deshabilitadas para la sucursal seleccionada
-  if (selectedSucursal.value) {
-    list = list.filter(p => {
-      const piezasDisabled = p.tipo_calculo_piezas === 'fraccionado' || selectedSucursal.value.tipo === 'express'
-      const fraccionesDisabled = p.tipo_calculo_piezas === 'normal' || selectedSucursal.value.tipo === 'con_sector'
-      return !(piezasDisabled && fraccionesDisabled)
-    })
   }
 
   // Filtrar por propiedad destacado
@@ -557,11 +516,6 @@ const printCatalog = () => {
   let tableRows = ''
   listToPrint.forEach(p => {
     const isFrac = isFractionedProduct(p)
-    const piezasDisabled = p.tipo_calculo_piezas === 'fraccionado' || (selectedSucursal.value && selectedSucursal.value.tipo === 'express')
-    const fraccionesDisabled = p.tipo_calculo_piezas === 'normal' || (selectedSucursal.value && selectedSucursal.value.tipo === 'con_sector')
-
-    const piezasContent = piezasDisabled ? 'No' : ''
-    const fraccionesContent = fraccionesDisabled ? 'No' : ''
 
     tableRows += `
       <tr>
@@ -570,8 +524,8 @@ const printCatalog = () => {
           ${p.nombre}
           ${isFrac ? '<span style="font-size: 8px; border: 1px solid #000; padding: 1px 3px; margin-left: 4px; border-radius: 0; background-color: #eee;">FRAC</span>' : ''}
         </td>
-        <td style="border: 1px solid #000; padding: 6px; text-align: center; width: 90px; font-size: 11px; font-weight: bold;">${piezasContent}</td>
-        <td style="border: 1px solid #000; padding: 6px; text-align: center; width: 90px; font-size: 11px; font-weight: bold;">${fraccionesContent}</td>
+        <td style="border: 1px solid #000; padding: 6px; text-align: center; width: 90px; font-size: 11px; font-weight: bold;"></td>
+        <td style="border: 1px solid #000; padding: 6px; text-align: center; width: 90px; font-size: 11px; font-weight: bold;"></td>
       </tr>
     `
   })
@@ -894,19 +848,19 @@ onMounted(async () => {
 }
 
 .access-table tr:nth-child(odd) td {
-  background-color: var(--bg-secondary);
+  background-color: var(--bg-window);
 }
 
 .access-table tr:nth-child(even) td {
-  background-color: #e2e8f0;
+  background-color: var(--bg-secondary);
 }
 
 .access-table tr.row-active td {
-  background-color: #d1fae5 !important;
+  background-color: rgba(34, 197, 94, 0.18) !important;
 }
 
 .access-table tr:hover td {
-  background-color: #a7f3d0 !important;
+  background-color: rgba(56, 189, 248, 0.12) !important;
 }
 
 .col-code {
@@ -934,10 +888,10 @@ onMounted(async () => {
   padding: 2px 4px;
   font-size: 0.82rem;
   font-weight: bold;
-  border: 2px solid var(--bevel-dark);
-  border-radius: 0;
+  border: 1.5px solid var(--bevel-dark);
+  border-radius: 4px;
   text-align: center;
-  background-color: var(--bg-secondary);
+  background-color: var(--bg-window);
   color: var(--text-primary);
   outline: none;
   box-shadow: var(--inset-shadow);
@@ -946,13 +900,14 @@ onMounted(async () => {
 
 .access-input-cell:focus {
   border-color: var(--accent-primary);
-  background-color: white;
+  background-color: var(--bg-secondary);
+  color: var(--text-primary);
 }
 
 .access-input-cell:disabled {
-  background-color: #cbd5e1;
-  color: #64748b;
-  border-color: #cbd5e1;
+  background-color: var(--bg-tertiary);
+  color: var(--text-muted);
+  border-color: var(--bevel-dark);
   cursor: not-allowed;
 }
 
@@ -976,9 +931,9 @@ onMounted(async () => {
 }
 
 .btn-confirm-giant:disabled {
-  background-color: #cbd5e1 !important;
-  color: #94a3b8 !important;
-  border-color: #cbd5e1 !important;
+  background-color: var(--bg-tertiary) !important;
+  color: var(--text-muted) !important;
+  border-color: var(--bevel-dark) !important;
   box-shadow: none !important;
   cursor: not-allowed;
 }
@@ -1041,12 +996,12 @@ onMounted(async () => {
 .destacados-marquee-banner {
   display: flex;
   align-items: center;
-  background: linear-gradient(135deg, #f0f9ff, #e0f2fe);
-  border: 2px solid var(--accent-primary);
-  border-radius: 0;
+  background: var(--bg-secondary);
+  border: 1.5px solid var(--accent-primary);
+  border-radius: 4px;
   overflow: hidden;
   height: 44px;
-  margin: 0.5rem 0 1.75rem 0; /* Más margen arriba y abajo para desahogar el espacio */
+  margin: 0.5rem 0 1.25rem 0;
 }
 
 .marquee-title-label {
@@ -1098,9 +1053,9 @@ onMounted(async () => {
   align-items: center;
   gap: 0.35rem;
   padding: 0.25rem 0.65rem;
-  background: var(--bg-primary);
+  background: var(--bg-window);
   border: 1px solid var(--bevel-dark);
-  border-radius: 0;
+  border-radius: 4px;
   font-size: 0.76rem;
   font-weight: 700;
   color: var(--text-primary);
@@ -1109,8 +1064,8 @@ onMounted(async () => {
 }
 
 .marquee-item-bubble:hover {
-  background: var(--accent-warning-light);
-  border-color: var(--accent-warning);
+  background: var(--bg-tertiary);
+  border-color: var(--accent-primary);
   transform: translateY(-1px);
 }
 
@@ -1159,5 +1114,117 @@ onMounted(async () => {
 .slide-right-leave-to {
   transform: translateX(100px);
   opacity: 0;
+}
+
+/* Step 1 Styles */
+.card-step1 {
+  max-width: 480px;
+  width: 100%;
+}
+
+.card-body-step1 {
+  background-color: var(--bg-window);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.select-sucursal-step1 {
+  padding: 0 0.5rem;
+  height: 40px;
+}
+
+/* Step 2 Styles */
+.selected-sucursal-box {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.6rem 0.85rem;
+  background-color: var(--accent-primary-light);
+  border: 2px solid var(--accent-primary);
+  border-radius: 0;
+  gap: 0.5rem;
+}
+
+.selected-sucursal-text {
+  font-size: 0.8rem;
+  font-weight: bold;
+  color: var(--text-primary);
+}
+
+.btn-change-sucursal {
+  height: 26px !important;
+  font-size: 0.7rem !important;
+  border-color: var(--bevel-dark);
+  padding: 0 0.5rem;
+}
+
+.btn-print-sheet {
+  height: 28px !important;
+  font-size: 0.72rem !important;
+  border-color: var(--bevel-dark);
+  padding: 0 0.5rem;
+}
+
+.catalog-datasheet-scroll {
+  max-height: 500px !important;
+  overflow-y: auto;
+}
+
+.text-sm-custom {
+  font-size: 0.82rem;
+}
+
+.badge-frac {
+  margin-left: 0.35rem;
+  padding: 1px 4px;
+}
+
+.card-body-basket {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-height: 300px;
+  justify-content: space-between;
+}
+
+.basket-items-scroll {
+  max-height: 550px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding-right: 2px;
+}
+
+.basket-item-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.55rem 0.65rem;
+  background-color: var(--bg-window);
+  border: 2px solid var(--bevel-dark);
+  border-radius: 0;
+  gap: 0.5rem;
+}
+
+.btn-remove-basket-item {
+  padding: 2px 6px;
+  border-color: var(--accent-danger);
+  height: 26px !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.basket-submit-container {
+  border-top: 2px solid var(--bevel-dark);
+  padding-top: 1rem;
+  margin-top: 0.5rem;
+}
+
+.btn-submit-pedido {
+  height: 52px !important;
+  font-size: 0.95rem !important;
 }
 </style>

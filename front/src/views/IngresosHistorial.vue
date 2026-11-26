@@ -33,6 +33,45 @@
       </div>
     </div>
 
+    <!-- Pestañas Selectoras Rápidas de Tipo de Ingreso (Unificación de Vistas) -->
+    <div v-if="!isFixedTipoComprobante" class="tabs-origen-bar mb-3">
+      <button 
+        type="button"
+        @click="selectTabTipo('TODOS')"
+        class="tab-origen-btn"
+        :class="{ active: selectedTipoComprobante === 'TODOS' }"
+      >
+        <i class="ph ph-list-dashes"></i> Todos los Comprobantes
+      </button>
+
+      <button 
+        type="button"
+        @click="selectTabTipo('26_IN_PT_SU_TR')"
+        class="tab-origen-btn"
+        :class="{ active: selectedTipoComprobante === '26_IN_PT_SU_TR' }"
+      >
+        <i class="ph ph-truck-trailer"></i> Transferencias desde CD
+      </button>
+
+      <button 
+        type="button"
+        @click="selectTabTipo('26_IN_PT_SU_ED')"
+        class="tab-origen-btn"
+        :class="{ active: selectedTipoComprobante === '26_IN_PT_SU_ED' }"
+      >
+        <i class="ph ph-storefront"></i> Directo de Proveedor
+      </button>
+
+      <button 
+        type="button"
+        @click="selectTabTipo('26_IN_PT_CM_PR')"
+        class="tab-origen-btn"
+        :class="{ active: selectedTipoComprobante === '26_IN_PT_CM_PR' }"
+      >
+        <i class="ph ph-arrows-clockwise"></i> Cambios en Sucursal
+      </button>
+    </div>
+
     <!-- Panel de Filtros por Rango de Fecha, Tipo de Comprobante y Site -->
     <div class="card" style="padding: 1.25rem; border: 2px solid var(--bevel-dark); background: var(--bg-window); margin-bottom: 1.25rem;">
       <div style="font-size: 0.85rem; font-weight: 800; color: var(--text-secondary); text-transform: uppercase; margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.35rem;">
@@ -428,8 +467,9 @@
 
     <!-- MODAL: DETALLE DE LA ÓRDEN SELECCIONADA -->
     <!-- MODAL: DETALLE DE LA ÓRDEN SELECCIONADA -->
-    <div v-if="selectedOrdenModal" class="modal-backdrop" @click.self="selectedOrdenModal = null" style="position: fixed; inset: 0; background: rgba(0,0,0,0.65); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 0.5rem;">
-      <div class="modal-card" style="background: var(--bg-window); border: 2px solid var(--bevel-dark); max-width: 1080px; width: 100%; max-height: 94vh; display: flex; flex-direction: column; border-radius: 8px; box-shadow: 0 12px 36px rgba(0,0,0,0.4); overflow: hidden;">
+    <div v-if="selectedOrdenModal" class="modal-backdrop" @click.self="selectedOrdenModal = null" style="position: fixed; inset: 0; background: rgba(0,0,0,0.65); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 1rem; overflow-y: auto;">
+      <div class="modal-card" style="background: var(--bg-window); border: 2px solid var(--bevel-dark); max-width: 1080px; width: 100%; max-height: calc(100vh - 2.5rem); max-height: calc(100dvh - 2.5rem); display: flex; flex-direction: column; border-radius: 8px; box-shadow: 0 12px 36px rgba(0,0,0,0.4); overflow: hidden; margin: auto;">
+
         
         <!-- Modal Header -->
         <div class="modal-header-container">
@@ -461,9 +501,7 @@
             </div>
           </div>
 
-          <button type="button" class="modal-close-icon-btn" @click="selectedOrdenModal = null" title="Cerrar ventana">
-            <i class="ph ph-x"></i>
-          </button>
+          <button type="button" class="win-dialog-close" @click="selectedOrdenModal = null" title="Cerrar ventana">✕</button>
         </div>
 
         <!-- Modal Body -->
@@ -771,6 +809,13 @@ watch(() => route.meta?.tipoComprobante, (newTipo) => {
     consultarIngresos()
   }
 }, { immediate: true })
+
+const selectTabTipo = (tipo) => {
+  selectedTipoComprobante.value = tipo
+  if (fechaDesde.value && fechaHasta.value) {
+    consultarIngresos()
+  }
+}
 
 const sites = ref([
   { siteId: '194326', nombre: '26 - Distribución. Fiambrería Chaco' }
@@ -1162,11 +1207,11 @@ onMounted(() => {
   font-family: monospace;
   font-weight: 800;
   font-size: 0.9rem;
-  color: var(--accent-primary);
-  background: #e0f2fe;
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.15);
   padding: 0.2rem 0.5rem;
   border-radius: 4px;
-  border: 1px solid #bae6fd;
+  border: 1px solid rgba(56, 189, 248, 0.3);
 }
 
 .mobile-badge-status {
@@ -1176,14 +1221,14 @@ onMounted(() => {
   border-radius: 4px;
 }
 .mobile-badge-status.status-ok {
-  background: #dcfce7;
-  color: #15803d;
-  border: 1px solid #86efac;
+  background: rgba(34, 197, 94, 0.15);
+  color: #4ade80;
+  border: 1px solid rgba(34, 197, 94, 0.3);
 }
 .mobile-badge-status.status-pending {
-  background: #fef3c7;
-  color: #b45309;
-  border: 1px solid #fde68a;
+  background: rgba(245, 158, 11, 0.15);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.3);
 }
 
 .mobile-card-title {
@@ -1232,8 +1277,8 @@ onMounted(() => {
 }
 
 .mobile-modal-item-card.selected {
-  border-color: #0284c7;
-  background: #f0f9ff;
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.12);
 }
 
 .mobile-modal-item-top {
@@ -1733,5 +1778,37 @@ onMounted(() => {
     max-height: 98vh !important;
     border-radius: 4px !important;
   }
+}
+
+.tabs-origen-bar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tab-origen-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: 6px;
+  font-weight: 800;
+  font-size: 13px;
+  background: var(--bg-window, #1e293b);
+  color: var(--text-secondary, #94a3b8);
+  border: 1.5px solid var(--bevel-dark, #334155);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.tab-origen-btn:hover {
+  color: var(--text-primary, #f8fafc);
+  border-color: var(--accent-primary, #0284c7);
+}
+
+.tab-origen-btn.active {
+  background: #0284c7;
+  color: #ffffff;
+  border-color: #0284c7;
 }
 </style>

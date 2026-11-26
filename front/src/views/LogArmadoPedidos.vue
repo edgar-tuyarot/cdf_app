@@ -4,18 +4,18 @@
     <div class="page-header">
       <div class="header-content">
         <h2 class="page-title">
-          <i class="ph ph-list-checks text-orange" style="margin-right: 0.4rem;"></i>
+          <i class="ph ph-list-checks text-orange mr-1"></i>
           Logs de Armado de Pedidos
         </h2>
         <p class="page-description">Historial cronológico de ítems armados, modificados o excluidos por cada usuario.</p>
       </div>
-      <div class="header-actions mt-2" style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-        <button class="btn btn-secondary" @click="fetchLogs" :disabled="loading" style="display: inline-flex; align-items: center; gap: 0.35rem;">
+      <div class="header-actions flex-wrap gap-2 mt-2">
+        <button class="btn btn-secondary flex-center-gap-1" @click="fetchLogs" :disabled="loading">
           <i class="ph ph-spinner spinner" v-if="loading"></i>
           <i class="ph ph-arrows-clockwise" v-else></i>
           <span>Actualizar</span>
         </button>
-        <button class="btn btn-primary" @click="exportarExcel" :disabled="loading || filteredLogs.length === 0" style="display: inline-flex; align-items: center; gap: 0.35rem; background-color: #16a34a; border-color: #15803d;">
+        <button class="btn btn-success flex-center-gap-1" @click="exportarExcel" :disabled="loading || filteredLogs.length === 0">
           <i class="ph ph-file-xls"></i>
           <span>Exportar Excel</span>
         </button>
@@ -23,8 +23,8 @@
     </div>
 
     <!-- Barra de Filtros -->
-    <div class="card mb-4" style="background: var(--bg-secondary); border: 2px solid var(--bevel-dark);">
-      <div class="card-body" style="padding: 1rem;">
+    <div class="card card-filters-log mb-4">
+      <div class="card-body p-3">
         <div class="filters-grid">
           <!-- Fecha Desde -->
           <div class="filter-group">
@@ -73,21 +73,20 @@
           <!-- Búsqueda rápida -->
           <div class="filter-group filter-group-search">
             <label class="filter-label"><i class="ph ph-magnifying-glass"></i> Búsqueda Rápida</label>
-            <div style="position: relative; display: flex; align-items: center;">
+            <div class="pos-relative flex-center-y">
               <input 
                 type="text" 
                 v-model="searchQuery" 
                 placeholder="Buscar por Nº Pedido, SKU o Producto..." 
-                class="win-input filter-input" 
-                style="width: 100%; padding-right: 2rem;"
+                class="win-input filter-input filter-search-input" 
               />
               <button 
                 v-if="searchQuery" 
                 @click="searchQuery = ''" 
                 type="button" 
-                style="position: absolute; right: 0.5rem; background: none; border: none; cursor: pointer; color: var(--text-muted);"
+                class="btn-clear-search"
               >
-                <i class="ph ph-x-circle"></i>
+                ✕
               </button>
             </div>
           </div>
@@ -98,7 +97,7 @@
     <!-- Métricas Rápidas / Resumen -->
     <div class="metrics-grid mb-4">
       <div class="metric-card">
-        <div class="metric-icon" style="background: #e0f2fe; color: #0284c7;">
+        <div class="metric-icon metric-icon-cyan">
           <i class="ph ph-list-numbers"></i>
         </div>
         <div class="metric-data">
@@ -108,17 +107,17 @@
       </div>
 
       <div class="metric-card">
-        <div class="metric-icon" style="background: #dcfce7; color: #16a34a;">
+        <div class="metric-icon metric-icon-green">
           <i class="ph ph-scales"></i>
         </div>
         <div class="metric-data">
           <span class="metric-label">Kilos Cargados</span>
-          <span class="metric-val" style="color: #16a34a;">{{ totalKilosCargados.toFixed(3) }} kg</span>
+          <span class="metric-val text-green-light">{{ totalKilosCargados.toFixed(3) }} kg</span>
         </div>
       </div>
 
       <div class="metric-card">
-        <div class="metric-icon" style="background: #fef3c7; color: #b45309;">
+        <div class="metric-icon metric-icon-amber">
           <i class="ph ph-users"></i>
         </div>
         <div class="metric-data">
@@ -128,7 +127,7 @@
       </div>
 
       <div class="metric-card">
-        <div class="metric-icon" style="background: #f3e8ff; color: #7e22ce;">
+        <div class="metric-icon metric-icon-purple">
           <i class="ph ph-shopping-cart"></i>
         </div>
         <div class="metric-data">
@@ -141,75 +140,74 @@
     <!-- Tabla de Logs (Desktop) -->
     <div class="card">
       <div class="desktop-only-table table-container">
-        <table v-if="!loading && filteredLogs.length > 0" class="win-table" style="width: 100%; border-collapse: collapse; font-family: 'Nunito', sans-serif;">
+        <table v-if="!loading && filteredLogs.length > 0" class="win-table table-logs-desktop">
           <thead>
-            <tr style="background: var(--bg-secondary); border-bottom: 2px solid var(--bevel-dark); font-size: 0.78rem; text-transform: uppercase;">
-              <th style="padding: 0.65rem 0.75rem; text-align: center; width: 140px; white-space: nowrap;">Fecha y Hora</th>
-              <th style="padding: 0.65rem 0.75rem; text-align: center; width: 110px; white-space: nowrap;">Nº Pedido</th>
-              <th style="padding: 0.65rem 0.75rem; text-align: left; width: 150px; white-space: nowrap;">Sucursal</th>
-              <th style="padding: 0.65rem 0.75rem; text-align: center; width: 95px; white-space: nowrap;">SKU</th>
-              <th style="padding: 0.65rem 0.75rem; text-align: left;">Producto / Descripción</th>
-              <th style="padding: 0.65rem 0.75rem; text-align: right; width: 130px; white-space: nowrap;">Armado / Kilos</th>
-              <th style="padding: 0.65rem 0.75rem; text-align: center; width: 120px; white-space: nowrap;">Acción</th>
-              <th style="padding: 0.65rem 0.75rem; text-align: center; width: 140px; white-space: nowrap;">Usuario</th>
+            <tr class="thead-tr-logs">
+              <th class="th-log-date">Fecha y Hora</th>
+              <th class="th-log-code">Nº Pedido</th>
+              <th class="th-log-suc">Sucursal</th>
+              <th class="th-log-sku">SKU</th>
+              <th class="th-log-prod">Producto / Descripción</th>
+              <th class="th-log-peso">Armado / Kilos</th>
+              <th class="th-log-action">Acción</th>
+              <th class="th-log-user">Usuario</th>
             </tr>
           </thead>
           <tbody>
             <tr 
               v-for="log in filteredLogs" 
               :key="log.id" 
-              style="border-bottom: 1.5px solid var(--bevel-dark); font-size: 0.88rem;"
-              class="row-hover"
+              class="tr-log-row row-hover"
             >
               <!-- Fecha y Hora -->
-              <td style="padding: 0.55rem 0.75rem; text-align: center; font-family: monospace; font-size: 0.82rem; font-weight: 700; color: var(--text-primary); white-space: nowrap;">
+              <td class="td-log-date">
                 {{ formatDateTime(log.fecha) }}
               </td>
 
               <!-- Nº Pedido -->
-              <td style="padding: 0.55rem 0.75rem; text-align: center; font-family: monospace; font-weight: 800; color: var(--accent-primary); white-space: nowrap;">
+              <td class="td-log-code">
                 {{ log.codigo_pedido || ('#' + log.id_pedido) }}
               </td>
 
               <!-- Sucursal -->
-              <td style="padding: 0.55rem 0.75rem; font-weight: 700; color: var(--text-primary); white-space: nowrap;">
-                <i class="ph ph-storefront" style="color: var(--text-secondary); margin-right: 0.25rem;"></i>
+              <td class="td-log-suc">
+                <i class="ph ph-storefront text-secondary mr-1"></i>
                 {{ log.sucursal || '-' }}
               </td>
 
               <!-- Código SKU -->
-              <td style="padding: 0.55rem 0.75rem; text-align: center; font-family: monospace; font-weight: 800; color: #475569; white-space: nowrap;">
+              <td class="td-log-sku">
                 {{ log.codigo_producto }}
               </td>
 
               <!-- Producto -->
-              <td style="padding: 0.55rem 0.75rem; font-weight: 700; color: var(--text-primary);">
+              <td class="td-log-prod">
                 {{ log.nombre_producto || log.codigo_producto }}
               </td>
 
               <!-- Armado / Kilos -->
-              <td style="padding: 0.55rem 0.75rem; text-align: right; white-space: nowrap;">
+              <td class="td-log-peso">
                 <span v-if="log.sin_stock" class="badge-status-pill badge-ss">
                   S/S (Sin Stock)
                 </span>
                 <span v-else-if="log.no_envia" class="badge-status-pill badge-ne">
                   N/E (No Envía)
                 </span>
-                <span v-else-if="log.accion === 'LIBERADO'" style="color: var(--text-muted); font-size: 0.82rem;">
+                <span v-else-if="log.accion === 'LIBERADO'" class="text-muted text-xs">
                   0.000 kg (Liberado)
                 </span>
                 <div v-else>
-                  <strong style="color: #16a34a; font-size: 0.92rem;">
+                  <strong class="text-success text-sm fw-bold">
                     {{ (parseFloat(log.peso || 0) + parseFloat(log.fraccion || 0)).toFixed(3) }} kg
                   </strong>
-                  <div v-if="log.piezas > 0" style="font-size: 0.75rem; color: var(--text-secondary);">
+                  <div v-if="log.piezas > 0" class="text-xs text-secondary">
                     ({{ log.piezas }} pz)
                   </div>
                 </div>
               </td>
 
               <!-- Acción -->
-              <td style="padding: 0.55rem 0.75rem; text-align: center; white-space: nowrap;">
+              <td class="td-log-action">
                 <span 
                   class="badge-action" 
                   :class="'action-' + (log.accion || 'CARGA').toLowerCase()"
@@ -219,7 +217,7 @@
               </td>
 
               <!-- Usuario -->
-              <td style="padding: 0.55rem 0.75rem; text-align: center; white-space: nowrap;">
+              <td class="td-log-user">
                 <span class="badge-user">
                   <i class="ph ph-user"></i>
                   {{ log.usuario }}
@@ -230,21 +228,21 @@
         </table>
 
         <!-- Estado de Carga -->
-        <div v-if="loading" style="text-align: center; padding: 3rem 1rem; color: var(--text-secondary);">
-          <i class="ph ph-spinner spinner" style="font-size: 2.2rem; display: block; margin-bottom: 0.5rem; color: var(--accent-primary);"></i>
+        <div v-if="loading" class="p-4 text-center text-secondary">
+          <i class="ph ph-spinner spinner text-3xl d-block mb-2 text-primary"></i>
           <span>Cargando historial de armado...</span>
         </div>
 
         <!-- Estado Vacío -->
-        <div v-else-if="filteredLogs.length === 0" style="text-align: center; padding: 3.5rem 1rem; color: var(--text-muted);">
-          <i class="ph ph-receipt" style="font-size: 2.8rem; display: block; margin-bottom: 0.5rem; opacity: 0.4;"></i>
+        <div v-else-if="filteredLogs.length === 0" class="p-5 text-center text-muted">
+          <i class="ph ph-receipt text-4xl d-block mb-2 opacity-40"></i>
           <span v-if="searchQuery">No se encontraron logs que coincidan con "{{ searchQuery }}".</span>
           <span v-else>No hay registros de armado en el rango de fechas seleccionado.</span>
         </div>
       </div>
 
       <!-- Tarjetas MÓVIL -->
-      <div class="mobile-only-cards" style="padding: 0.75rem;">
+      <div class="mobile-only-cards p-3">
         <div 
           v-for="log in filteredLogs" 
           :key="'mob-' + log.id" 
@@ -257,7 +255,7 @@
             </span>
           </div>
 
-          <div style="font-weight: 800; font-size: 0.95rem; margin: 0.35rem 0; color: var(--text-primary);">
+          <div class="mobile-log-product-name">
             {{ log.nombre_producto || log.codigo_producto }}
           </div>
 
@@ -269,13 +267,13 @@
               <strong>Cargado:</strong> 
               <span v-if="log.sin_stock" class="badge-status-pill badge-ss">S/S</span>
               <span v-else-if="log.no_envia" class="badge-status-pill badge-ne">N/E</span>
-              <strong v-else style="color: #16a34a;">
+              <strong v-else class="text-success fw-bold">
                 {{ (parseFloat(log.peso || 0) + parseFloat(log.fraccion || 0)).toFixed(3) }} kg
               </strong>
             </div>
           </div>
 
-          <div style="margin-top: 0.5rem; display: flex; justify-content: flex-end;">
+          <div class="flex-end-center mt-2">
             <span class="badge-user">
               <i class="ph ph-user"></i>
               {{ log.usuario }}
@@ -283,7 +281,7 @@
           </div>
         </div>
 
-        <div v-if="!loading && filteredLogs.length === 0" style="text-align: center; padding: 2rem; color: var(--text-muted);">
+        <div v-if="!loading && filteredLogs.length === 0" class="p-4 text-center text-muted">
           No se encontraron registros de armado.
         </div>
       </div>
@@ -611,5 +609,189 @@ onMounted(() => {
   .mobile-only-cards {
     display: none !important;
   }
+}
+
+/* Card filters & input */
+.card-filters-log {
+  background: var(--bg-secondary);
+  border: 2px solid var(--bevel-dark);
+}
+
+.filter-search-input {
+  width: 100%;
+  padding-right: 2rem;
+}
+
+.btn-clear-search-log {
+  position: absolute;
+  right: 0.5rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-muted);
+}
+
+/* Metric icon colors */
+.metric-icon-cyan {
+  background: rgba(56, 189, 248, 0.15);
+  color: #38bdf8;
+}
+
+.metric-icon-green {
+  background: rgba(34, 197, 94, 0.15);
+  color: #4ade80;
+}
+
+.text-green-light {
+  color: #4ade80;
+}
+
+.metric-icon-amber {
+  background: rgba(245, 158, 11, 0.15);
+  color: #fbbf24;
+}
+
+.metric-icon-purple {
+  background: rgba(168, 85, 247, 0.15);
+  color: #c084fc;
+}
+
+/* Desktop Table Styles */
+.table-logs-desktop {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: 'Nunito', sans-serif;
+}
+
+.thead-tr-logs {
+  background: var(--bg-secondary);
+  border-bottom: 2px solid var(--bevel-dark);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+}
+
+.th-log-date {
+  padding: 0.65rem 0.75rem;
+  text-align: center;
+  width: 140px;
+  white-space: nowrap;
+}
+
+.th-log-code {
+  padding: 0.65rem 0.75rem;
+  text-align: center;
+  width: 110px;
+  white-space: nowrap;
+}
+
+.th-log-suc {
+  padding: 0.65rem 0.75rem;
+  text-align: left;
+  width: 150px;
+  white-space: nowrap;
+}
+
+.th-log-sku {
+  padding: 0.65rem 0.75rem;
+  text-align: center;
+  width: 95px;
+  white-space: nowrap;
+}
+
+.th-log-prod {
+  padding: 0.65rem 0.75rem;
+  text-align: left;
+}
+
+.th-log-peso {
+  padding: 0.65rem 0.75rem;
+  text-align: right;
+  width: 130px;
+  white-space: nowrap;
+}
+
+.th-log-action {
+  padding: 0.65rem 0.75rem;
+  text-align: center;
+  width: 120px;
+  white-space: nowrap;
+}
+
+.th-log-user {
+  padding: 0.65rem 0.75rem;
+  text-align: center;
+  width: 140px;
+  white-space: nowrap;
+}
+
+.tr-log-row {
+  border-bottom: 1.5px solid var(--bevel-dark);
+  font-size: 0.88rem;
+}
+
+.td-log-date {
+  padding: 0.55rem 0.75rem;
+  text-align: center;
+  font-family: monospace;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.td-log-code {
+  padding: 0.55rem 0.75rem;
+  text-align: center;
+  font-family: monospace;
+  font-weight: 800;
+  color: var(--accent-primary);
+  white-space: nowrap;
+}
+
+.td-log-suc {
+  padding: 0.55rem 0.75rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.td-log-sku {
+  padding: 0.55rem 0.75rem;
+  text-align: center;
+  font-family: monospace;
+  font-weight: 800;
+  color: #475569;
+  white-space: nowrap;
+}
+
+.td-log-prod {
+  padding: 0.55rem 0.75rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.td-log-peso {
+  padding: 0.55rem 0.75rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.td-log-action {
+  padding: 0.55rem 0.75rem;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.td-log-user {
+  padding: 0.55rem 0.75rem;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.mobile-log-product-name {
+  font-weight: 800;
+  font-size: 0.95rem;
+  margin: 0.35rem 0;
+  color: var(--text-primary);
 }
 </style>

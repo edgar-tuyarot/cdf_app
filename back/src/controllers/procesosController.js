@@ -1,4 +1,4 @@
-const { Proceso, Producto, Fraccionado, Usuario, ProductoVencimiento, LogConversion, ProductoStock, Ubicacion, sequelize } = require('../models');
+const { Proceso, Producto, Fraccionado, Usuario, ProductoVencimiento, LogConversion, ProductoStock, Ubicacion, Notificacion, sequelize } = require('../models');
 
 // Obtener todos los procesos (con datos del producto y usuario asociado)
 exports.obtenerProcesos = async (req, res) => {
@@ -273,6 +273,22 @@ exports.crearProceso = async (req, res) => {
     const piezasRestantes = req.body.pendiente === true ? 0 : (await ProductoVencimiento.sum('piezas', {
       where: { codigo_producto: codigo, id_ubicacion }
     }) || 0);
+
+    // Emitir notificación si es un proceso de fraccionamiento
+    if (proceso === 'Fraccionamiento' || valKgASumar > 0) {
+      try {
+        const uNombre = procesoConRelaciones?.Usuario?.nombre || req.body.usuario || 'Operario';
+        await Notificacion.create({
+          mensaje: `Nuevo proceso de fraccionado registrado: ${valPesoBruto.toFixed(2)} kg de "${producto.nombre}" por ${uNombre}.`,
+          rol: null,
+          tipo: 'info',
+          origen: 'procesos',
+          id_ubicacion: id_ubicacion || null
+        });
+      } catch (notifErr) {
+        console.error('[procesosController] Error al crear notificación de proceso:', notifErr.message);
+      }
+    }
 
     res.status(201).json({
       mensaje: 'Proceso registrado y stock actualizado exitosamente',

@@ -7,7 +7,7 @@
       </div>
       <div class="header-actions mt-2">
         <button class="btn btn-primary" @click="openModal()">
-          <i class="ph ph-plus"></i> Nuevo Proveedor
+          Nuevo Proveedor
         </button>
       </div>
     </div>
@@ -25,7 +25,7 @@
             <tr>
               <th style="width: 80px;" class="text-center">ID</th>
               <th>Nombre del Proveedor</th>
-              <th class="text-right" style="width: 150px;">Acciones</th>
+              <th class="text-right" style="width: 170px;">Acciones</th>
             </tr>
           </thead>
           <tbody>
@@ -33,13 +33,9 @@
               <td class="text-center"><strong>{{ prov.id }}</strong></td>
               <td>{{ prov.nombre }}</td>
               <td class="text-right">
-                <div class="action-buttons" style="justify-content: flex-end;">
-                  <button class="btn-icon btn-edit" @click="openModal(prov)" title="Editar">
-                    <i class="ph ph-pencil-simple"></i>
-                  </button>
-                  <button class="btn-icon btn-delete" @click="deleteProveedor(prov.id)" title="Eliminar">
-                    <i class="ph ph-trash"></i>
-                  </button>
+                <div class="action-buttons" style="justify-content: flex-end; display: flex; gap: 0.35rem;">
+                  <button class="btn-action-text" @click="openModal(prov)">Editar</button>
+                  <button class="btn-action-text text-danger" @click="deleteProveedor(prov.id)">Eliminar</button>
                 </div>
               </td>
             </tr>
@@ -63,9 +59,7 @@
       <div class="modal-content animate-slide-up" style="max-width: 500px;">
         <div class="modal-header">
           <h3 class="modal-title">{{ isEditing ? 'Editar Proveedor' : 'Nuevo Proveedor' }}</h3>
-          <button class="btn-icon" @click="closeModal">
-            <i class="ph ph-x"></i>
-          </button>
+          <button class="win-dialog-close" @click="closeModal">✕</button>
         </div>
         
         <div class="modal-body">
@@ -201,25 +195,32 @@ onMounted(() => {
 <style scoped>
 .modal-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.7);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 1000;
   backdrop-filter: blur(2px);
+  padding: 1rem;
+  overflow-y: auto;
 }
 .modal-content {
   background-color: var(--bg-window);
   border-radius: 0;
   padding: 1.5rem;
   width: 90%;
+  max-width: 500px;
+  max-height: calc(100vh - 2.5rem);
+  max-height: calc(100dvh - 2.5rem);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  margin: auto;
   box-shadow: 0 10px 25px rgba(0,0,0,0.2);
   border: 1px solid var(--border-color);
 }
+
 .modal-header {
   display: flex;
   justify-content: space-between;

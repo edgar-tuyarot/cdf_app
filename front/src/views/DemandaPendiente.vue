@@ -20,61 +20,6 @@
       {{ alert.message }}
     </div>
 
-    <!-- Tarjetas de Resumen Rápido -->
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 1.5rem;">
-      <div class="card" style="background-color: var(--bg-secondary); border-top: 4px solid var(--accent-primary);">
-        <div class="card-body" style="padding: 1rem; display: flex; align-items: center; gap: 1rem;">
-          <div style="background: var(--bg-window); padding: 8px; border-radius: 0; box-shadow: var(--inset-shadow);">
-            <i class="ph ph-package" style="font-size: 1.8rem; color: var(--accent-primary);"></i>
-          </div>
-          <div>
-            <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: bold; text-transform: uppercase;">Productos Requeridos</div>
-            <div style="font-size: 1.5rem; font-weight: bold; font-family: monospace;">{{ items.length }} tipos</div>
-            <div style="font-size: 0.7rem; color: var(--text-muted);">Productos distintos demandados</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="card" style="background-color: var(--bg-secondary); border-top: 4px solid #e67e22;">
-        <div class="card-body" style="padding: 1rem; display: flex; align-items: center; gap: 1rem;">
-          <div style="background: var(--bg-window); padding: 8px; border-radius: 0; box-shadow: var(--inset-shadow);">
-            <i class="ph ph-hash" style="font-size: 1.8rem; color: #e67e22;"></i>
-          </div>
-          <div>
-            <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: bold; text-transform: uppercase;">Piezas Pendientes</div>
-            <div style="font-size: 1.5rem; font-weight: bold; font-family: monospace; color: #e67e22;">{{ Math.round(totalPiezas) }}</div>
-            <div style="font-size: 0.7rem; color: var(--text-muted);">Suma acumulada de piezas en block</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="card" style="background-color: var(--bg-secondary); border-top: 4px solid #1e6ec8;">
-        <div class="card-body" style="padding: 1rem; display: flex; align-items: center; gap: 1rem;">
-          <div style="background: var(--bg-window); padding: 8px; border-radius: 0; box-shadow: var(--inset-shadow);">
-            <i class="ph ph-article" style="font-size: 1.8rem; color: #1e6ec8;"></i>
-          </div>
-          <div>
-            <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: bold; text-transform: uppercase;">Fracciones Pendientes</div>
-            <div style="font-size: 1.5rem; font-weight: bold; font-family: monospace; color: #1e6ec8;">{{ Math.round(totalFracciones) }}</div>
-            <div style="font-size: 0.7rem; color: var(--text-muted);">Suma acumulada de porciones/fracciones</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="card" style="background-color: var(--bg-secondary); border-top: 4px solid #0284c7;">
-        <div class="card-body" style="padding: 1rem; display: flex; align-items: center; gap: 1rem;">
-          <div style="background: var(--bg-window); padding: 8px; border-radius: 0; box-shadow: var(--inset-shadow);">
-            <i class="ph ph-scales" style="font-size: 1.8rem; color: #0284c7;"></i>
-          </div>
-          <div>
-            <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: bold; text-transform: uppercase;">Total Requerido</div>
-            <div style="font-size: 1.5rem; font-weight: bold; font-family: monospace; color: #0284c7;">{{ totalRequeridoGeneral.toFixed(2) }} kg</div>
-            <div style="font-size: 0.7rem; color: var(--text-muted);">Suma acumulada de kg demandados</div>
-          </div>
-        </div>
-      </div>
-    </div>
-
     <!-- Tabla Unificada -->
     <div class="card">
       <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; background-color: #0b5394; color: white;">
@@ -103,9 +48,7 @@
               placeholder="Buscar código o nombre..." 
               style="border: none; outline: none; font-size: 0.8rem; background: transparent; width: 170px; color: var(--text-primary);"
             />
-            <button v-if="searchQuery" @click="searchQuery = ''" style="background: none; border: none; cursor: pointer; color: var(--text-muted); display: flex; align-items: center;" title="Limpiar búsqueda">
-              <i class="ph ph-x-circle"></i>
-            </button>
+            <button v-if="searchQuery" @click="searchQuery = ''" class="btn-clear-search" title="Limpiar búsqueda">✕</button>
           </div>
 
           <button class="btn btn-secondary btn-sm" @click="exportCSV" :disabled="filteredAndSorted.length === 0" style="height: 26px; font-size: 0.8rem; padding: 0 0.5rem; display: flex; align-items: center; gap: 0.2rem; background: var(--bg-window); color: var(--text-primary); border: 1px solid var(--bevel-dark);">
@@ -233,7 +176,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 const items = ref([])
 const fraccionados = ref([])
 const incluirConversiones = ref(true) // Toggle para considerar conversiones configuradas
-const ocultarStockCero = ref(localStorage.getItem('demanda_ocultar_stock_cero') === 'true')
+const ocultarStockCero = ref(localStorage.getItem('demanda_ocultar_stock_cero') === 'false')
 const loading = ref(true)
 
 watch(ocultarStockCero, (val) => {

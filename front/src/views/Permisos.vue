@@ -64,7 +64,7 @@
               @click="searchQuery = ''"
               title="Limpiar búsqueda"
             >
-              <i class="ph ph-x"></i>
+              ✕
             </button>
           </div>
         </div>
@@ -73,19 +73,19 @@
         <div class="actions-wrapper">
           <button 
             type="button" 
-            class="btn btn-sm btn-action-enable" 
+            class="btn btn-sm" 
             @click="enableAllForActiveRole"
             title="Habilitar todas las vistas para este rol"
           >
-            <i class="ph ph-check-square"></i> Habilitar Todas
+           Habilitar Todas
           </button>
           <button 
             type="button" 
-            class="btn btn-sm btn-action-disable" 
+            class="btn btn-sm" 
             @click="disableAllForActiveRole"
             title="Bloquear todas las vistas para este rol"
           >
-            <i class="ph ph-x-square"></i> Bloquear Todas
+          Bloquear Todas
           </button>
         </div>
 
@@ -148,14 +148,14 @@
               <!-- Nombre de la Vista -->
               <td class="col-nombre">
                 <div class="vista-nombre-wrapper">
-                  <span class="vista-nombre">{{ item.name }}</span>
-                  <span class="vista-categoria-badge">{{ item.category }}</span>
+                  <span class="">{{ item.category }}</span>=>
+                  <span class="vista-nombre">{{ item.name }} </span>
                 </div>
               </td>
 
               <!-- Ruta -->
               <td class="col-ruta">
-                <code class="vista-ruta-badge">/{{ item.path }}</code>
+                <code class="">/{{ item.path }}</code>
               </td>
 
               <!-- Habilitada (Check list) -->
@@ -244,17 +244,17 @@ const rolesList = [
 const vistasList = [
   // Inventario
   { name: 'Productos', path: 'productos', category: 'Inventario' },
+  { name: 'Control de Stock Móvil', path: 'control-stock-mobile', category: 'Inventario' },
+  { name: 'Ajuste Directo Block', path: 'ajuste-directo-block', category: 'Inventario' },
   { name: 'Stock Sucursales WMS', path: 'wms-stock-ubicaciones', category: 'Inventario' },
   { name: 'Historial de Stock', path: 'movimientos-stock', category: 'Inventario' },
   { name: 'Vencimientos', path: 'vencimientos', category: 'Inventario' },
 
   // Ingresos y Salidas
   { name: 'Ingreso Mercadería', path: 'ingresos', category: 'Ingresos y Salidas' },
-  { name: 'Ingresos Pendientes (Proveedores)', path: 'wms-ordenes-ingreso-pendientes-proveedores', category: 'Ingresos y Salidas' },
-  { name: 'Ingresos Pendientes (Sucursales / CD)', path: 'wms-ordenes-ingreso-pendientes-sucursales', category: 'Ingresos y Salidas' },
-  { name: 'Ingresos Finalizados (Transferencias)', path: 'ingresos-historial-transferencias', category: 'Ingresos y Salidas' },
-  { name: 'Ingresos Finalizados (Proveedores)', path: 'ingresos-historial-proveedores', category: 'Ingresos y Salidas' },
-  { name: 'Órdenes de Compra', path: 'ordenes-compra', category: 'Ingresos y Salidas' },
+  { name: 'Próximas Entregas', path: 'proximas-entregas', category: 'Ingresos y Salidas' },
+  { name: 'Ingresos Pendientes', path: 'wms-ordenes-ingreso-pendientes', category: 'Ingresos y Salidas' },
+  { name: 'Ingresos Finalizados', path: 'ingresos-historial', category: 'Ingresos y Salidas' },
   { name: 'Egresos Finalizados', path: 'egresos-historial', category: 'Ingresos y Salidas' },
 
   // Producción
@@ -269,6 +269,10 @@ const vistasList = [
   { name: 'Preparar Pedidos', path: 'preparar', category: 'Pedidos' },
   { name: 'Demanda Pendiente', path: 'demanda-pendiente', category: 'Pedidos' },
   { name: 'Logs de Preparaciones', path: 'logs-armado-pedidos', category: 'Pedidos' },
+
+  // Reportes
+  { name: 'Demanda Insatisfecha', path: 'reportes/demanda-insatisfecha', category: 'Reportes' },
+  { name: 'Control de Existencias en Sucursales', path: 'control-stock-reporte', category: 'Reportes' },
 
   // Configuración y Sistema
   { name: 'Sucursales', path: 'sucursales', category: 'Configuración' },

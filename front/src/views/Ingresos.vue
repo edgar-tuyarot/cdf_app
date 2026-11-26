@@ -19,9 +19,7 @@
       <div class="alert-message">
         {{ alert.message }}
       </div>
-      <button class="alert-close" @click="alert.show = false">
-        <i class="ph ph-x"></i>
-      </button>
+      <button class="alert-close" @click="alert.show = false">✕</button>
     </div>
 
     <!-- TARJETA PRINCIPAL DE INGRESO -->
@@ -66,7 +64,7 @@
             </h4>
           </div>
 
-          <div class="table-container" style="max-height: 550px; overflow-y: auto; border: 1px solid var(--bevel-dark); border-radius: 0;">
+          <div class="table-container" style="max-height: 550px; min-height: 220px; overflow-y: auto; border: 1px solid var(--bevel-dark); border-radius: 0;">
             <table class="access-table" style="width: 100%; border-collapse: collapse;">
               <thead style="position: sticky; top: 0; z-index: 20; background: var(--bg-window);">
                 <tr>
@@ -108,36 +106,27 @@
                     {{ parseFloat(item.peso_neto).toFixed(3) }} kg
                   </td>
                   <td class="text-center">
-                    <button class="btn-icon text-red" title="Eliminar fila" @click="eliminarFilaConfirmada(idx)">
-                      <i class="ph ph-trash"></i>
-                    </button>
+                    <button class="btn-action-text text-danger" title="Eliminar fila" @click="eliminarFilaConfirmada(idx)">Quitar</button>
                   </td>
                 </tr>
 
                 <!-- FILA ACTIVA BORRADOR (SE EDITA Y SE CONFIRMA CON ENTER) -->
-                <tr class="active-draft-row" style="background-color: #ffffff; border-top: 2px solid var(--accent-primary);">
+                <tr class="active-draft-row" style="background-color: var(--bg-secondary); border-top: 2px solid var(--accent-primary);">
                   <!-- Código -->
                   <td style="padding: 4px;">
-                    <input 
-                      type="text" 
+                    <CustomCombobox 
                       ref="codigoInputRef"
                       v-model="draftRow.codigo" 
-                      list="grid-productos-list"
+                      :items="productosFiltrados"
+                      value-key="codigo"
+                      label-key="nombre"
+                      placeholder="Código o nombre..."
+                      input-class="grid-input font-mono" 
+                      :input-style="{ width: '100%', fontWeight: '700' }"
                       @input="onDraftCodigoInput"
-                      @keydown.enter.prevent="onCodigoEnter"
-                      class="grid-input font-mono" 
-                      placeholder="Código..."
-                      style="width: 100%; font-weight: 700;"
+                      @select="onDraftCodigoInput"
+                      @enter="onCodigoEnter"
                     />
-                    <datalist id="grid-productos-list">
-                      <option 
-                        v-for="p in productosFiltrados" 
-                        :key="p.codigo" 
-                        :value="p.codigo"
-                      >
-                        {{ p.nombre }}
-                      </option>
-                    </datalist>
                   </td>
 
                   <!-- Nombre del Producto -->
@@ -284,7 +273,7 @@
             <h3 class="modal-title" style="color: white; font-weight: bold;">
               <i class="ph ph-check-square me-1"></i> Confirmar Ingreso de Mercadería (Factura)
             </h3>
-            <button class="icon-btn" style="color: white;" @click="showFinishModal = false"><i class="ph ph-x"></i></button>
+            <button class="win-dialog-close" style="color: white;" @click="showFinishModal = false">✕</button>
           </div>
 
           <div class="modal-body" style="display: flex; flex-direction: column; gap: 1rem;">
@@ -353,6 +342,7 @@
 </template>
 
 <script setup>
+defineOptions({ name: 'Ingresos' })
 import { ref, computed, onMounted, nextTick } from 'vue'
 import { useAuthStore } from '../stores/auth'
 import { formatDateTime as formatDate } from '../utils/dateFormat'
@@ -420,12 +410,11 @@ const showAlert = (msg, type = 'success') => {
 const fetchInitialData = async () => {
   loadingData.value = true
   try {
-    const [resProv, resProd, resSuc, resHistProv, resHistSuc] = await Promise.all([
+    const [resProv, resProd, resSuc, resHistProv] = await Promise.all([
       fetch('/api/proveedores'),
       fetch('/api/productos'),
       fetch('/api/sucursales'),
-      fetch('/api/productos/ingresos-proveedores'),
-      fetch('/api/ingreso-sucursales')
+      fetch('/api/productos/ingresos-proveedores')
     ])
 
     if (resProv.ok) proveedores.value = await resProv.json()
@@ -433,9 +422,7 @@ const fetchInitialData = async () => {
     if (resSuc.ok) sucursales.value = await resSuc.json()
 
     let itemsProv = []
-    let itemsSuc = []
     if (resHistProv.ok) itemsProv = await resHistProv.json()
-    if (resHistSuc.ok) itemsSuc = await resHistSuc.json()
 
     // Normalizar ingresos de proveedores
     const mappedProv = itemsProv.map(i => ({
@@ -454,25 +441,8 @@ const fetchInitialData = async () => {
       fecha: i.fecha || i.createdAt
     }))
 
-    // Normalizar ingresos de sucursales
-    const mappedSuc = itemsSuc.map(i => ({
-      id: `suc-${i.id}`,
-      originalId: i.id,
-      origenTipo: 'SUCURSAL',
-      origenNombre: i.Sucursal ? `${i.Sucursal.sucursal}` : 'Sucursal s/d',
-      factura: 'Traspaso/Devolución',
-      codigo_producto: i.codigo_producto || (i.Producto ? i.Producto.codigo : '-'),
-      producto_nombre: i.Producto ? i.Producto.nombre : 'Producto s/d',
-      bulto_nombre: 'Piezas sueltas',
-      cajas: 0,
-      piezas: i.piezas || 0,
-      peso: parseFloat(i.peso || 0),
-      vencimiento: i.vencimiento || '-',
-      fecha: i.fecha || i.createdAt
-    }))
-
-    // Combinar y ordenar desc por fecha
-    historialIngresos.value = [...mappedProv, ...mappedSuc].sort((a, b) => new Date(b.fecha) - new Date(a.fecha))
+    // Ordenar desc por fecha
+    historialIngresos.value = mappedProv.sort((a, b) => new Date(b.fecha) - new Date(a.fecha))
 
   } catch (error) {
     console.error('Error fetching initial data:', error)
@@ -521,7 +491,7 @@ onMounted(() => {
 // Productos del proveedor activo
 const productosFiltrados = computed(() => {
   if (!selectedProveedorId.value) return productos.value
-  return productos.value.filter(p => p.proveedor_id === selectedProveedorId.value)
+  return productos.value.filter(p => String(p.proveedor_id) === String(selectedProveedorId.value))
 })
 
 // Producto seleccionado en el borrador activo

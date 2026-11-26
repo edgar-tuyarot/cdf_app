@@ -1,4 +1,4 @@
-const { Fraccionado, Producto, LogConversion, ProductoStock, ProductoVencimiento, Ubicacion, sequelize } = require('../models');
+const { Fraccionado, Producto, LogConversion, ProductoStock, ProductoVencimiento, Ubicacion, Notificacion, sequelize } = require('../models');
 const wmsService = require('../services/wmsService');
 
 // Obtener todos los fraccionados con los nombres de sus productos asociados
@@ -349,6 +349,18 @@ exports.procesarFraccionamiento = async (req, res) => {
 
     await transaction.commit();
 
+    try {
+      await Notificacion.create({
+        mensaje: `Nuevo proceso de fraccionado: ${valPesoAFraccionar.toFixed(2)} kg convertidos a "${productoDestino.nombre}" por ${usuario || 'Operario'}.`,
+        rol: null,
+        tipo: 'success',
+        origen: 'fraccionados',
+        id_ubicacion: id_ubicacion || 1
+      });
+    } catch (notifErr) {
+      console.error('[fraccionadosController] Error al crear notificación:', notifErr.message);
+    }
+
     res.json({
       mensaje: `Fraccionamiento procesado exitosamente (Orden Block #${idOrdenWms || numComprobante})`,
       id_orden_wms: idOrdenWms,
@@ -538,6 +550,18 @@ exports.procesarFraccionamientoLote = async (req, res) => {
     }
 
     await transaction.commit();
+
+    try {
+      await Notificacion.create({
+        mensaje: `Lote de fraccionado procesado: ${ids.length} conversiones finalizadas por ${usuario || 'Operario'}.`,
+        rol: null,
+        tipo: 'success',
+        origen: 'fraccionados',
+        id_ubicacion: id_ubicacion || 1
+      });
+    } catch (notifErr) {
+      console.error('[fraccionadosController] Error al crear notificación de lote:', notifErr.message);
+    }
 
     res.json({
       mensaje: `Lote de ${ids.length} conversiones procesado exitosamente en BlockWMS (Orden #${idOrdenWms || numComprobante})`,

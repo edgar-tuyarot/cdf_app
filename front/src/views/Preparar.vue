@@ -3,40 +3,35 @@
     <!-- Encabezado Dinámico de la Vista (Reemplaza 'Preparar' por la sucursal cuando un pedido está seleccionado) -->
     <div class="page-header mb-3">
       <div class="header-content">
-        <h2 class="page-title" style="font-size: 1.4rem; font-weight: 800; color: var(--text-primary); margin: 0;">
+        <h2 class="page-title m-0">
           {{ selectedPedido && showMobileDetail ? selectedPedido.sucursal : 'Pedidos' }}
         </h2>
-        <p class="page-description" style="font-size: 0.88rem; margin-top: 0.2rem; color: var(--text-muted); font-weight: 600;">
+        <p class="page-description m-0 mt-1">
           <template v-if="selectedPedido && showMobileDetail">
             Fecha del pedido: {{ formatDate(selectedPedido.fecha) }}
           </template>
-
         </p>
       </div>
 
-      <div class="header-actions" style="display: flex; gap: 0.5rem; align-items: center; margin-top: 0.4rem;">
+      <div class="header-actions flex-center-gap-2 mt-1">
         <template v-if="selectedPedido && showMobileDetail">
           <button 
-            class="btn btn-secondary" 
-            style="padding: 0.4rem 0.85rem; font-weight: 700; font-size: 0.84rem; display: flex; align-items: center; gap: 0.35rem;"
+            class="btn btn-secondary btn-header-action" 
             @click="showMobileDetail = false; selectedPedido = null"
           >
-            <i class="ph ph-arrow-left"></i> 
+            Volver
           </button>
           <button 
-            class="btn btn-primary" 
-            style="padding: 0.4rem 1.1rem; font-weight: 800; font-size: 0.88rem; background-color: #16a34a; border-color: #15803d; display: flex; align-items: center; gap: 0.35rem;"
+            class="btn btn-success btn-header-action" 
             @click="confirmarPedido"
             :disabled="confirming"
           >
-            <i class="ph ph-spinner spinner" v-if="confirming"></i>
-            <i class="ph ph-check-circle" v-else></i>
+            {{ confirming ? 'Confirmando...' : 'Confirmar Pedido' }}
           </button>
         </template>
         <template v-else>
-          <button class="btn btn-secondary" style="display: flex; align-items: center; gap: 0.25rem;" @click="fetchPedidos" :disabled="loading">
-            <i class="ph ph-spinner spinner" v-if="loading"></i>
-            <i class="ph ph-arrows-clockwise" v-else></i> 
+          <button class="btn btn-secondary flex-center-gap-1" @click="fetchPedidos" :disabled="loading">
+            {{ loading ? 'Cargando...' : 'Actualizar' }}
           </button>
         </template>
       </div>
@@ -48,78 +43,71 @@
     </div>
 
     <!-- Master-Detail Layout -->
-    <div class="master-detail-container" style="display: flex; gap: 1.5rem; width: 100%; align-items: flex-start;">
+    <div class="master-detail-container">
       
       <!-- COLUMNA MASTER: Lista de Pedidos Pendientes -->
       <div 
         class="card master-column" 
         :class="{ 'hidden-mobile': selectedPedido && showMobileDetail }"
-        style="flex: 1 1 35%; max-width: 450px; display: flex; flex-direction: column; overflow: hidden;"
       >
-        <div class="card-header" style="display: flex; flex-direction: column; gap: 0.5rem; padding: 0.75rem 1rem;">
-          <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
-            <span class="card-title" style="margin: 0; font-weight: bold;">Pedidos por Preparar ({{ pendingPedidos.length }})</span>
+        <div class="card-header p-3 flex-col gap-2">
+          <div class="flex-between-center w-100">
+            <span class="card-title m-0 fw-bold">Pedidos por Preparar ({{ pendingPedidos.length }})</span>
           </div>
           <!-- Buscador de pedidos -->
-          <div style="display: flex; align-items: center; gap: 0.3rem; background: var(--bg-window); padding: 0.25rem 0.5rem; box-shadow: var(--inset-shadow); border-radius: 0; border: 1px solid var(--bevel-light); width: 100%;">
-            <i class="ph ph-magnifying-glass" style="color: var(--text-secondary); font-size: 0.85rem;"></i>
+          <div class="preparar-search-box">
+            <i class="ph ph-magnifying-glass text-secondary text-sm"></i>
             <input 
               type="text" 
               v-model="searchQuery" 
               placeholder="Buscar por código, sucursal..." 
-              style="border: none; outline: none; font-size: 0.85rem; background: transparent; width: 100%; color: var(--text-primary);"
+              class="preparar-search-input"
             />
-            <button v-if="searchQuery" @click="searchQuery = ''" style="background: none; border: none; cursor: pointer; color: var(--text-muted); display: flex; align-items: center;">
-              <i class="ph ph-x-circle" style="font-size: 1rem;"></i>
-            </button>
+            <button v-if="searchQuery" @click="searchQuery = ''" class="btn-icon-clear">✕</button>
           </div>
         </div>
 
         <!-- Lista con scroll -->
-        <div class="list-container" style="max-height: calc(100vh - 280px); overflow-y: auto; padding: 0.5rem;">
-          <div v-if="loading" style="display: flex; justify-content: center; align-items: center; padding: 2rem; flex-direction: column; gap: 0.5rem; color: var(--text-secondary);">
-            <i class="ph ph-spinner spinner" style="font-size: 1.5rem;"></i>
+        <div class="list-container">
+          <div v-if="loading" class="flex-center-col p-4 gap-2 text-secondary">
+            <i class="ph ph-spinner spinner spinner-lg"></i>
             <span>Cargando pedidos...</span>
           </div>
-          <div v-else-if="filteredPendingPedidos.length === 0" style="text-align: center; padding: 3rem 1rem; color: var(--text-muted); font-size: 0.85rem;">
-            <i class="ph ph-shopping-cart" style="font-size: 2rem; margin-bottom: 0.5rem; display: block; opacity: 0.5;"></i>
+          <div v-else-if="filteredPendingPedidos.length === 0" class="p-4 text-center text-muted text-sm">
+            <i class="ph ph-shopping-cart text-2xl mb-2 d-block opacity-50"></i>
             <span>No hay pedidos pendientes o en preparación.</span>
           </div>
-          <div v-else style="display: flex; flex-direction: column; gap: 0.5rem;">
+          <div v-else class="flex-col gap-2">
             <div 
               v-for="p in filteredPendingPedidos" 
               :key="p.id"
               class="pedido-item"
               :class="{ 'selected': selectedPedido?.id === p.id }"
               @click="selectPedido(p)"
-              style="padding: 0.75rem; border-radius: 0; border: 1px solid var(--bevel-dark); background: var(--bg-secondary); cursor: pointer; transition: all 0.2s ease; display: flex; flex-direction: column; gap: 0.35rem;"
             >
-              <div style="display: flex; justify-content: space-between; align-items: center;">
-                <strong style="font-size: 0.9rem; color: var(--text-primary);">{{ p.codigo }}</strong>
-                <span class="badge" :class="p.estado === 'Preparando' ? 'badge-primary' : 'badge-warning'" style="font-size: 0.68rem; padding: 2px 6px; border-radius: 0;">{{ p.estado }}</span>
+              <div class="flex-between-center">
+                <strong class="text-sm fw-bold text-primary-color">{{ p.codigo }}</strong>
+                <span class="badge badge-sm-rect" :class="p.estado === 'Preparando' ? 'badge-primary' : 'badge-warning'">{{ p.estado }}</span>
               </div>
-              <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; color: var(--text-secondary);">
-                <span>Sucursal: <strong style="color: var(--text-primary);">{{ p.sucursal || '-' }}</strong></span>
+              <div class="flex-between-center text-xs text-secondary">
+                <span>Sucursal: <strong class="text-primary-color fw-bold">{{ p.sucursal || '-' }}</strong></span>
                 <span>{{ formatDate(p.fecha) }}</span>
               </div>
-              <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; border-top: 1px dotted var(--bevel-light); padding-top: 0.35rem; margin-top: 0.15rem;">
-                <span style="color: var(--text-secondary);">Ítems: <strong style="color: var(--text-primary);">{{ p.items ? p.items.length : 0 }}</strong></span>
+              <div class="flex-between-center text-xs border-t-dotted pt-1 mt-1">
+                <span class="text-secondary">Ítems: <strong class="text-primary-color fw-bold">{{ p.items ? p.items.length : 0 }}</strong></span>
                 
                 <!-- Barra de Progreso -->
-                <div style="display: flex; flex-direction: column; gap: 0.15rem; width: 110px; align-items: flex-end;">
-                  <div style="display: flex; justify-content: space-between; width: 100%; font-size: 0.68rem; font-weight: bold; color: var(--text-secondary); line-height: 1;">
+                <div class="progress-wrapper-pedido">
+                  <div class="flex-between-center w-100 text-xxs fw-bold text-secondary">
                     <span>Listo:</span>
-                    <span :style="{ color: getPedidoProgreso(p) === 100 ? 'var(--accent-success)' : 'var(--text-primary)' }">
+                    <span :class="getPedidoProgreso(p) === 100 ? 'text-success' : 'text-primary-color'">
                       {{ getPedidoProgreso(p) }}%
                     </span>
                   </div>
-                  <div style="width: 100%; height: 5px; background-color: var(--bevel-dark); border-radius: 0; overflow: hidden; border: 1px solid var(--bevel-light);">
+                  <div class="progress-track-sm">
                     <div 
-                      :style="{ 
-                        width: getPedidoProgreso(p) + '%', 
-                        backgroundColor: getPedidoProgreso(p) === 100 ? 'var(--accent-success)' : 'var(--accent-primary)' 
-                      }" 
-                      style="height: 100%; transition: width 0.3s ease; border-radius: 0;"
+                      :style="{ width: getPedidoProgreso(p) + '%' }" 
+                      :class="['progress-fill-sm', getPedidoProgreso(p) === 100 ? 'bg-success' : 'bg-primary']"
                     ></div>
                   </div>
                 </div>
@@ -133,38 +121,36 @@
       <div 
         class="detail-column"
         :class="{ 'hidden-mobile': !selectedPedido || !showMobileDetail }"
-        style="flex: 1 1 65%; display: flex; flex-direction: column; width: 100%;"
       >
-        <div v-if="selectedPedido" style="display: flex; flex-direction: column; width: 100%;">
+        <div v-if="selectedPedido" class="flex-col w-100">
           
-          <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.5rem 0.75rem; background: var(--bg-secondary); border: 1.5px solid var(--bevel-dark); border-bottom: none;">
-            <span style="font-weight: 800; font-size: 0.9rem; color: var(--text-primary);">
+          <div class="detail-header-bar">
+            <span class="fw-extrabold text-sm text-primary-color">
               Pedido Nº {{ selectedPedido.codigo }} - {{ selectedPedido.sucursal }}
             </span>
             <button 
-              class="btn btn-secondary" 
-              style="padding: 3px 10px; font-weight: 800; font-size: 0.82rem; display: flex; align-items: center; gap: 0.35rem; background: var(--bg-window);"
+              class="btn btn-secondary btn-barcodes" 
               @click="openBarcodesModalForPedido(selectedPedido)"
               title="Ver Códigos de Barra de los productos de este pedido"
             >
-              <i class="ph ph-barcode" style="font-size: 1.1rem; color: #0284c7;"></i> Códigos de Barra
+              <i class="ph ph-barcode text-info text-base"></i> Códigos de Barra
             </button>
           </div>
 
           <!-- Tabla Directa sin Contenedores de Tarjetas Anidadas -->
-          <div class="table-container" style="border: 1.5px solid var(--bevel-dark); border-radius: 0; background: var(--bg-window); width: 100%;">
-            <div v-if="loadingDetail" style="display: flex; justify-content: center; align-items: center; padding: 4rem; flex-direction: column; gap: 0.5rem; color: var(--text-secondary);">
-              <i class="ph ph-spinner spinner" style="font-size: 1.8rem;"></i>
+          <div class="table-container w-100">
+            <div v-if="loadingDetail" class="flex-center-col p-5 gap-2 text-secondary">
+              <i class="ph ph-spinner spinner spinner-xl"></i>
               <span>Cargando productos del pedido...</span>
             </div>
             
-            <table v-else style="width: 100%;">
+            <table v-else class="w-100">
               <thead>
                 <tr>
-                  <th style="width: 75px; text-align: center;">Cod</th>
-                  <th style="text-align: left;">Producto</th>
-                  <th style="width: 110px; text-align: right;">Pedido</th>
-                  <th style="width: 110px; text-align: right;">Enviado</th>
+                  <th class="th-col-cod text-center">Cod</th>
+                  <th class="text-left">Producto</th>
+                  <th class="th-col-num text-right">Pedido</th>
+                  <th class="th-col-num text-right">Enviado</th>
                 </tr>
               </thead>
               <tbody>
@@ -172,40 +158,39 @@
                   v-for="item in selectedPedido.items" 
                   :key="item.codigo_producto"
                   @click="openItemModal(item)"
-                  style="border-bottom: 1.5px solid var(--bevel-dark); cursor: pointer; transition: background-color 0.15s ease;"
                   :class="['order-row', getItemRowClass(item)]"
                   title="Presione para cargar la cantidad enviada"
                 >
-                  <td style="padding: 0.5rem; font-family: monospace; font-weight: bold; color: var(--text-primary); text-align: center;">
+                  <td class="p-2 font-mono fw-bold text-primary-color text-center">
                     {{ item.codigo_producto }}
                   </td>
-                  <td style="padding: 0.5rem; color: var(--text-primary); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" :title="item.Producto?.nombre">
+                  <td class="p-2 text-primary-color fw-semibold ellipsis-cell" :title="item.Producto?.nombre">
                     {{ formatNombreProducto(item.Producto?.nombre || item.codigo_producto) }}
                   </td>
                   <!-- Solicitado (Texto con azul para pz y amarillo/ámbar para fracc, sin badges) -->
-                  <td style="padding: 0.5rem; text-align: right; font-weight: 800;">
-                    <span v-if="item.pieza > 0" style="color: #2563eb;">
+                  <td class="p-2 text-right fw-extrabold">
+                    <span v-if="item.pieza > 0" class="text-primary">
                       {{ item.pieza }} P
                     </span>
-                    <span v-if="item.pieza > 0 && parseFloat(item.fraccion || 0) > 0" style="color: var(--text-muted); margin: 0 2px;"> y </span>
-                    <span v-if="parseFloat(item.fraccion || 0) > 0" style="color: #d97706;">
+                    <span v-if="item.pieza > 0 && parseFloat(item.fraccion || 0) > 0" class="text-muted mx-05"> y </span>
+                    <span v-if="parseFloat(item.fraccion || 0) > 0" class="text-warning">
                       {{ Math.round(parseFloat(item.fraccion)) }} F
                     </span>
-                    <span v-if="!(item.pieza > 0) && !(parseFloat(item.fraccion || 0) > 0) && parseFloat(item.peso || 0) > 0" style="color: var(--text-secondary);">
+                    <span v-if="!(item.pieza > 0) && !(parseFloat(item.fraccion || 0) > 0) && parseFloat(item.peso || 0) > 0" class="text-secondary">
                       {{ parseFloat(item.peso).toFixed(3) }} kg
                     </span>
-                    <span v-if="!(item.pieza > 0) && !(parseFloat(item.fraccion || 0) > 0) && !(parseFloat(item.peso || 0) > 0)" style="color: var(--text-muted);">
+                    <span v-if="!(item.pieza > 0) && !(parseFloat(item.fraccion || 0) > 0) && !(parseFloat(item.peso || 0) > 0)" class="text-muted">
                       -
                     </span>
                   </td>
                   <!-- Enviado (Kilos cargados) -->
-                  <td style="padding: 0.5rem; text-align: right; font-weight: 800;" :class="getEnviadoClass(item.codigo_producto)">
+                  <td class="p-2 text-right fw-extrabold" :class="getEnviadoClass(item.codigo_producto)">
                     {{ getEnviadoDisplay(item.codigo_producto) }}
                   </td>
                 </tr>
 
                 <tr v-if="!selectedPedido.items || selectedPedido.items.length === 0">
-                  <td colspan="4" style="text-align: center; padding: 2rem; color: var(--text-muted);">
+                  <td colspan="4" class="text-center p-4 text-muted">
                     Este pedido no contiene productos.
                   </td>
                 </tr>
@@ -216,10 +201,10 @@
         </div>
 
         <!-- Placeholder cuando no hay ningún pedido seleccionado -->
-        <div v-else style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3rem; text-align: center; color: var(--text-muted); background: var(--bg-window); border: 1px solid var(--bevel-dark);">
-          <i class="ph ph-package" style="font-size: 3.5rem; margin-bottom: 1rem; opacity: 0.35; color: var(--text-primary);"></i>
-          <h3 style="margin: 0 0 0.5rem 0; color: var(--text-primary); font-weight: bold;">Ningún Pedido Seleccionado</h3>
-          <p style="margin: 0; font-size: 0.85rem; max-width: 320px; line-height: 1.4;">
+        <div v-else class="empty-selection-placeholder">
+          <i class="ph ph-package text-4xl mb-3 opacity-35 text-primary-color"></i>
+          <h3 class="m-0 mb-2 text-primary-color fw-bold">Ningún Pedido Seleccionado</h3>
+          <p class="m-0 text-sm max-w-xs lh-base">
             Selecciona un pedido pendiente de la lista para ver sus productos y comenzar la preparación.
           </p>
         </div>
@@ -231,114 +216,98 @@
   <!-- MODAL POPUP VISTA ADICIONAL PARA CARGAR CANTIDAD DE KILOS A ENVIAR -->
   <Teleport to="body">
     <div v-if="activeModalItem" class="win-dialog-overlay" @mousedown.self="activeModalItem = null">
-      <div class="win-dialog" style="max-width: 460px; width: 98%;">
+      <div class="win-dialog modal-preparar-dialog">
         
         <!-- Header del Modal -->
-        <div class="win-dialog-titlebar" style="display: flex; justify-content: space-between; align-items: center; background: #15803d; color: white; padding: 0.75rem 1rem;">
-          <span class="win-dialog-titlebar-text" style="font-weight: bold; font-size: 0.95rem;">
+        <div class="win-dialog-titlebar titlebar-green">
+          <span class="win-dialog-titlebar-text fw-bold text-sm">
             Cargar Cantidad a Enviar
           </span>
-          <button class="win-dialog-close" @click="activeModalItem = null" style="background: none; border: none; color: white; cursor: pointer; font-size: 1.2rem;">
-            <i class="ph ph-x"></i>
-          </button>
+          <button class="win-dialog-close" @click="activeModalItem = null">✕</button>
         </div>
 
         <!-- Cuerpo del Modal -->
-        <div class="win-dialog-body" style="padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem; background: var(--bg-secondary);">
+        <div class="win-dialog-body modal-body-preparar">
           
           <!-- Detalle del Producto -->
-          <div style="background: var(--bg-window); padding: 0.85rem; border: 1.5px solid var(--bevel-dark);">
-            <span style="font-size: 0.72rem; color: var(--text-muted); display: block; text-transform: uppercase; font-weight: 700; margin-bottom: 0.2rem;">Producto</span>
-            <h4 style="margin: 0; font-size: 1rem; font-weight: 800; color: var(--text-primary); line-height: 1.35;">
+          <div class="card-product-banner">
+            <span class="text-xxs text-muted d-block text-uppercase fw-bold mb-1">Producto</span>
+            <h4 class="m-0 text-base fw-extrabold text-primary-color lh-base">
               [{{ activeModalItem.codigo_producto }}] {{ activeModalItem.Producto?.nombre || activeModalItem.codigo_producto }}
             </h4>
           </div>
 
           <!-- Label Informativo de la Cantidad Solicitada por el Cliente -->
-          <div style="display: flex; justify-content: space-between; align-items: center; background: #f2f2f2; padding: 0.75rem 0.9rem; border: 1.5px solid #000;">
-            <span style="font-size: 0.85rem; font-weight: 700; color: #000;">Pedido:</span>
-            <div style="font-size: 1.05rem; font-weight: 800; display: flex; gap: 0.35rem; align-items: center;">
-              <span v-if="activeModalItem.pieza > 0" style="color: #000;">
+          <div class="card-solicitado-info">
+            <span class="text-sm fw-bold text-dark">Pedido:</span>
+            <div class="text-base fw-extrabold flex-center-gap-1">
+              <span v-if="activeModalItem.pieza > 0" class="text-dark">
                 {{ activeModalItem.pieza }} pz
               </span>
-              <span v-if="activeModalItem.pieza > 0 && parseFloat(activeModalItem.fraccion || 0) > 0" style="color: #64748b;">/</span>
-              <span v-if="parseFloat(activeModalItem.fraccion || 0) > 0" style="color: #d97706;">
+              <span v-if="activeModalItem.pieza > 0 && parseFloat(activeModalItem.fraccion || 0) > 0" class="text-muted">/</span>
+              <span v-if="parseFloat(activeModalItem.fraccion || 0) > 0" class="text-warning">
                 {{ Math.round(parseFloat(activeModalItem.fraccion)) }} fracc
               </span>
-              <span v-if="!(activeModalItem.pieza > 0) && !(parseFloat(activeModalItem.fraccion || 0) > 0) && parseFloat(activeModalItem.peso || 0) > 0" style="color: #0284c7;">
+              <span v-if="!(activeModalItem.pieza > 0) && !(parseFloat(activeModalItem.fraccion || 0) > 0) && parseFloat(activeModalItem.peso || 0) > 0" class="text-info">
                 {{ parseFloat(activeModalItem.peso).toFixed(3) }} kg
               </span>
             </div>
           </div>
 
           <!-- Único Input Editable: Kilos a enviar -->
-          <div v-if="!itemForm.sin_stock && !itemForm.no_envia" class="form-group" style="margin-bottom: 0;">
-            <label style="font-size: 0.85rem; font-weight: 800; display: block; margin-bottom: 0.35rem; color: var(--text-primary); text-transform: uppercase;">
+          <div v-if="!itemForm.sin_stock && !itemForm.no_envia" class="form-group mb-0">
+            <label class="form-label-uppercase">
               Se envia
             </label>
-            <div style="position: relative; display: flex; align-items: center;">
+            <div class="pos-relative flex-center-y">
               <input 
                 type="number" 
                 step="0.001" 
                 min="0" 
                 v-model.number="itemForm.kilos" 
-                class="form-control" 
+                class="form-control input-kilos-lg" 
                 placeholder="Ej: 12.500" 
-                style="height: 46px; font-size: 1.2rem; font-weight: 800; padding-right: 3.2rem; text-align: right; border: 2px solid var(--bevel-dark);"
-                
               />
-              <span style="position: absolute; right: 0.85rem; font-weight: 800; color: var(--text-muted); font-size: 0.95rem; pointer-events: none;">kg</span>
+              <span class="unit-label-kg">kg</span>
             </div>
           </div>
 
           <!-- Checkboxes de Excepción S/S y N/E -->
-          <div style="display: flex; gap: 0.75rem; align-items: center; margin-top: 0.25rem;">
-            <label class="mobile-checkbox-label" style="flex: 1; justify-content: center; padding: 0.6rem;">
+          <div class="flex-center-y gap-3 mt-1">
+            <label class="mobile-checkbox-label flex-1 flex-center-x p-2">
               <input type="checkbox" v-model="itemForm.sin_stock" @change="handleSinStockChange" />
               <strong>S/S (Sin Stock)</strong>
             </label>
-            <label class="mobile-checkbox-label" style="flex: 1; justify-content: center; padding: 0.6rem;">
+            <label class="mobile-checkbox-label flex-1 flex-center-x p-2">
               <input type="checkbox" v-model="itemForm.no_envia" @change="handleNoEnviaChange" />
               <strong>N/E (No Envía)</strong>
             </label>
           </div>
 
           <!-- Opción de Sustituir / Reemplazar Producto -->
-          <div style="border-top: 1px dashed var(--bevel-dark); padding-top: 0.75rem; margin-top: 0.25rem;">
-            <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; font-weight: 800; cursor: pointer; color: #d97706;">
-              <input type="checkbox" v-model="isReemplazo" style="width: 16px; height: 16px; accent-color: #d97706;" />
+          <div class="section-reemplazo">
+            <label class="label-reemplazo">
+              <input type="checkbox" v-model="isReemplazo" class="checkbox-amber" />
               <span><i class="ph ph-arrows-left-right"></i> Reemplazar por otro producto del catálogo</span>
             </label>
 
             <!-- Campo de búsqueda del producto sustituto -->
-            <div v-if="isReemplazo" class="mt-2 animate-fade" style="display: flex; flex-direction: column; gap: 0.35rem;">
-              <label style="font-size: 0.75rem; font-weight: bold; color: var(--text-secondary);">
+            <div v-if="isReemplazo" class="flex-col gap-1 mt-2 animate-fade">
+              <label class="text-xs fw-bold text-secondary">
                 Seleccionar Producto Sustituto *
               </label>
-              <div style="position: relative; display: flex; align-items: center;">
-                <i class="ph ph-magnifying-glass" style="position: absolute; left: 0.6rem; color: var(--text-muted);"></i>
-                <input 
-                  type="text" 
-                  v-model="replacementSearchQuery" 
-                  list="catalog-replacement-list" 
-                  @input="handleReplacementProductInput" 
-                  class="form-control" 
-                  placeholder="Escribe código o nombre para buscar..." 
-                  style="padding-left: 2rem; height: 38px; font-weight: 700;"
-                />
-              </div>
-              <datalist id="catalog-replacement-list">
-                <option 
-                  v-for="p in catalogProducts" 
-                  :key="p.codigo" 
-                  :value="p.codigo"
-                  v-show="p.codigo !== activeModalItem.codigo_producto"
-                >
-                  {{ p.nombre }}
-                </option>
-              </datalist>
+              <CustomCombobox 
+                v-model="replacementSearchQuery" 
+                :items="catalogProducts.filter(p => !activeModalItem || p.codigo !== activeModalItem.codigo_producto)" 
+                value-key="codigo"
+                label-key="nombre"
+                input-class="form-control" 
+                placeholder="Escribe código o nombre para buscar..." 
+                @input="handleReplacementProductInput" 
+                @select="handleReplacementProductInput" 
+              />
 
-              <div v-if="selectedReplacementCode" style="font-size: 0.8rem; background: #eff6ff; color: #1d4ed8; padding: 0.4rem 0.6rem; font-weight: 700; border-left: 3px solid #2563eb; margin-top: 0.2rem;">
+              <div v-if="selectedReplacementCode" class="alert-replacement-selected">
                 ✔ Sustituto seleccionado: <strong>{{ selectedReplacementCode }}</strong> - {{ catalogProducts.find(p => p.codigo === selectedReplacementCode)?.nombre }}
               </div>
             </div>
@@ -347,13 +316,12 @@
         </div>
 
         <!-- Footer del Modal -->
-        <div class="win-dialog-footer" style="padding: 0.85rem 1.25rem; background: var(--bg-window); border-top: 1px solid var(--bevel-dark); display: flex; justify-content: flex-end; gap: 0.75rem;">
-          <button class="btn btn-secondary" @click="activeModalItem = null" style="height: 40px; padding: 0 1.25rem; font-weight: 700;">
+        <div class="win-dialog-footer modal-footer-preparar">
+          <button class="btn btn-secondary btn-modal-action" @click="activeModalItem = null">
             Cancelar
           </button>
           <button 
-            class="btn btn-primary" 
-            style="height: 40px; padding: 0 1.5rem; font-weight: 800; background-color: #16a34a; border-color: #15803d;" 
+            class="btn btn-success btn-modal-action fw-extrabold" 
             @click="grabarItem(activeModalItem)" 
             :disabled="savingItem"
           >
@@ -368,55 +336,51 @@
 
   <!-- MODAL XL DE CÓDIGOS DE BARRA PARA PEDIDOS -->
   <Teleport to="body">
-    <div v-if="showBarcodeModal" class="win-dialog-overlay" style="display: flex; align-items: center; justify-content: center; z-index: 9999;">
-      <div class="win-dialog" style="width: 850px; max-width: 95vw; background: var(--bg-window); border: 3px solid var(--bevel-dark); box-shadow: var(--window-shadow);">
+    <div v-if="showBarcodeModal" class="win-dialog-overlay flex-center-all z-modal-top">
+      <div class="win-dialog modal-barcode-dialog">
         
         <!-- Header del Modal -->
-        <div class="win-dialog-header" style="background: #0b5394; color: white; padding: 0.75rem 1rem; display: flex; justify-content: space-between; align-items: center;">
-          <span style="font-weight: 800; font-size: 1.1rem; display: flex; align-items: center; gap: 0.5rem;">
-            <i class="ph ph-barcode" style="font-size: 1.4rem;"></i>
+        <div class="win-dialog-header titlebar-navy-blue">
+          <span class="fw-extrabold text-base flex-center-gap-2">
+            <i class="ph ph-barcode text-xl"></i>
             Código de Barras - Pedido Nº {{ selectedPedidoForBarcodes?.codigo || selectedPedidoForBarcodes?.id }}
           </span>
-          <button @click="showBarcodeModal = false" style="background: none; border: none; color: white; cursor: pointer; font-size: 1.3rem; display: flex; align-items: center;">
-            <i class="ph ph-x"></i>
-          </button>
+          <button @click="showBarcodeModal = false" class="win-dialog-close">✕</button>
         </div>
 
         <!-- Subheader Info + Paginador -->
-        <div style="padding: 0.75rem 1.25rem; background: var(--bg-secondary); border-bottom: 1.5px solid var(--bevel-light); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
-          <div style="font-size: 0.88rem; display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
+        <div class="barcode-subheader">
+          <div class="text-sm flex-center-y gap-3 flex-wrap">
             <div>
               <strong>Sucursal:</strong> {{ selectedPedidoForBarcodes?.sucursal || '-' }}
-              <span v-if="selectedPedidoForBarcodes?.fecha" style="margin-left: 0.75rem;">
+              <span v-if="selectedPedidoForBarcodes?.fecha" class="ml-3">
                 <strong>Fecha:</strong> {{ formatDate(selectedPedidoForBarcodes.fecha) }}
               </span>
             </div>
-            <span style="font-size: 0.76rem; color: var(--text-secondary); background: var(--bg-window); padding: 2px 8px; border-radius: 4px; border: 1px solid var(--bevel-dark); font-weight: bold;">
-              <i class="ph ph-keyboard" style="margin-right: 3px;"></i> Teclas ← / → para navegar
+            <span class="badge-keyboard-hint">
+              <i class="ph ph-keyboard mr-1"></i> Teclas ← / → para navegar
             </span>
           </div>
           
           <!-- Contador y Controles de Navegación -->
-          <div style="display: flex; align-items: center; gap: 0.5rem;">
+          <div class="flex-center-gap-2">
             <button 
-              class="win-dialog-btn" 
+              class="win-dialog-btn btn-nav-barcode" 
               @click="prevBarcode" 
               :disabled="barcodeItems.length <= 1"
-              style="padding: 3px 10px; font-weight: 800; font-size: 0.85rem;"
               title="Ver producto anterior (Tecla Flecha Izquierda)"
             >
               <i class="ph ph-caret-left"></i> Anterior
             </button>
 
-            <span style="font-weight: 900; font-size: 0.9rem; color: #0284c7; background: #e0f2fe; padding: 3px 12px; border-radius: 12px; border: 1px solid #bae6fd;">
+            <span class="badge-barcode-counter">
               {{ currentBarcodeIndex + 1 }} de {{ barcodeItems.length }}
             </span>
 
             <button 
-              class="win-dialog-btn" 
+              class="win-dialog-btn btn-nav-barcode" 
               @click="nextBarcode" 
               :disabled="barcodeItems.length <= 1"
-              style="padding: 3px 10px; font-weight: 800; font-size: 0.85rem;"
               title="Ver producto siguiente (Tecla Flecha Derecha)"
             >
               Siguiente <i class="ph ph-caret-right"></i>
@@ -425,49 +389,53 @@
         </div>
 
         <!-- Cuerpo del Modal (Tarjeta XL Clickeable) -->
-        <div style="padding: 1.5rem; text-align: center;">
+        <div class="p-4 text-center overflow-y-auto flex-1 min-h-0">
           <div 
+
             v-if="currentBarcodeItem" 
             @click="nextBarcode"
-            style="background: var(--bg-secondary); border: 2px solid #0284c7; border-radius: 10px; padding: 1.75rem 1.5rem; cursor: pointer; user-select: none; transition: transform 0.1s, box-shadow 0.1s; box-shadow: 0 4px 12px rgba(0,0,0,0.3); position: relative;"
+            class="barcode-card-xl"
             title="¡Haz clic aquí para avanzar al siguiente producto!"
           >
             <!-- Indicator Badge -->
-            <div style="position: absolute; top: -12px; left: 50%; transform: translateX(-50%); background: #0284c7; color: white; padding: 2px 14px; border-radius: 12px; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.05em; box-shadow: 0 2px 4px rgba(0,0,0,0.15);">
-              <i class="ph ph-hand-pointing" style="margin-right: 4px;"></i> HAZ CLIC PARA VER EL SIGUIENTE
+            <div class="barcode-indicator-pill">
+              <i class="ph ph-hand-pointing mr-1"></i> HAZ CLIC PARA VER EL SIGUIENTE
             </div>
 
             <!-- Código del Producto (Code 128) -->
-            <div style="display: flex; justify-content: center; align-items: center; gap: 1.5rem; flex-wrap: wrap; margin-top: 0.25rem;">
-              <div style="font-size: 1.15rem; font-weight: 900; color: var(--text-secondary); letter-spacing: 0.05em; text-transform: uppercase;">
-                CÓDIGO PRODUCTO: <span style="color: #38bdf8; font-family: monospace; font-size: 1.4rem;">{{ currentBarcodeItem.codigo }}</span>
+            <div class="flex-center-all gap-4 flex-wrap mt-1">
+              <div class="barcode-label-text">
+                CÓDIGO PRODUCTO: <span class="barcode-code-number">{{ currentBarcodeItem.codigo }}</span>
               </div>
             </div>
 
             <!-- Nombre del Producto -->
-            <div style="font-size: 1.4rem; font-weight: 900; color: var(--text-primary); margin: 0.5rem 0 1.25rem 0; line-height: 1.2;">
+            <div class="barcode-product-title">
               {{ currentBarcodeItem.nombre }}
             </div>
 
-            <!-- Código de Barras SVG Gigante -->
-            <div style="background: #ffffff; padding: 1.25rem 1rem; border: 2.5px dashed #0284c7; border-radius: 10px; margin: 0 auto 1.25rem auto; max-width: 700px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
-              <div v-html="generateBarcodeSVG(currentBarcodeItem.codigo, { scale: 4, height: 110, fontSize: 22, maxWidth: '650px' })"></div>
+            <!-- Código de Barras SVG Optimizado para Escáner en Pantalla -->
+            <div class="barcode-svg-container">
+              <div v-html="generateBarcodeSVG(currentBarcodeItem.codigo, { scale: 2.4, height: 85, fontSize: 18, maxWidth: '360px' })"></div>
             </div>
 
-            <!-- Cantidad Pedida -->
-            <div style="font-size: 1.1rem; font-weight: 900; color: #fbbf24; background: rgba(245, 158, 11, 0.15); padding: 0.4rem 1rem; border-radius: 6px; display: inline-block; border: 1px solid #d97706;">
-              Cantidad Pedida: {{ currentBarcodeItem.cantidadDisplay }}
+            <!-- Cantidad Pedida (Destacada) -->
+            <div class="qty-hero-container">
+              <span class="qty-hero-label">Cantidad Pedida</span>
+              <div class="qty-hero-value">
+                <span class="qty-hero-number">{{ currentBarcodeItem.cantidadDisplay }}</span>
+              </div>
             </div>
           </div>
         </div>
 
         <!-- Footer del Modal -->
-        <div class="win-dialog-footer" style="padding: 0.85rem 1.25rem; background: var(--bg-secondary); border-top: 1.5px solid var(--bevel-dark); display: flex; justify-content: space-between; align-items: center;">
-          <button class="win-dialog-btn" @click="imprimirCodigosModal" style="display: flex; align-items: center; gap: 0.35rem; font-weight: 800;">
-            <i class="ph ph-printer" style="font-size: 1.2rem; color: #0284c7;"></i> Imprimir Todos los Códigos
+        <div class="win-dialog-footer footer-barcode-modal">
+          <button class="win-dialog-btn flex-center-gap-1 fw-extrabold" @click="imprimirCodigosModal">
+            <i class="ph ph-printer text-info text-lg"></i> Imprimir Todos los Códigos
           </button>
           
-          <button class="win-dialog-btn win-dialog-btn-ok" @click="showBarcodeModal = false" style="font-weight: 800; padding: 6px 20px;">
+          <button class="win-dialog-btn win-dialog-btn-ok fw-extrabold px-4 py-1" @click="showBarcodeModal = false">
             Cerrar
           </button>
         </div>
@@ -477,59 +445,59 @@
   </Teleport>
 
   <!-- Contenedor exclusivo para impresión física / PDF -->
-  <div v-if="activePrintPedido" class="print-only-container" style="display: none;">
+  <div v-if="activePrintPedido" class="print-only-container">
     <div class="print-header">
-      <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+      <div class="print-brand-row">
         <div>
-          <h1 style="font-family: monospace; font-weight: bold; margin: 0; font-size: 24px; color: black;">CDF GESTIÓN</h1>
-          <p style="font-family: monospace; font-size: 0.75rem; margin: 2px 0 0 0; color: black;">Control de Distribución y Fraccionamiento</p>
+          <h1 class="print-brand-title">CDF GESTIÓN</h1>
+          <p class="print-brand-subtitle">Control de Distribución y Fraccionamiento</p>
         </div>
-        <div style="text-align: right; font-family: monospace;">
-          <h2 style="margin: 0; font-size: 18px; font-weight: bold; color: black;">REMITO DE PREPARACIÓN</h2>
-          <p style="margin: 2px 0 0 0; font-size: 0.75rem; color: black;">Documento de Uso Interno</p>
+        <div class="print-doc-right">
+          <h2 class="print-doc-title">REMITO DE PREPARACIÓN</h2>
+          <p class="print-doc-subtitle">Documento de Uso Interno</p>
         </div>
       </div>
       
-      <div style="margin-top: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; font-family: monospace; font-size: 0.85rem; border-top: 1px dashed #000; border-bottom: 1px dashed #000; padding: 0.5rem 0; color: black;">
+      <div class="print-info-grid">
         <div>
           <strong>Código Pedido:</strong> {{ activePrintPedido.codigo }}<br>
           <strong>Sucursal Destino:</strong> {{ activePrintPedido.sucursal || 'Sin sucursal asignada' }}
         </div>
-        <div style="text-align: right;">
+        <div class="text-right">
           <strong>Fecha Emisión:</strong> {{ formatDate(activePrintPedido.fecha) }}<br>
           <strong>Estado Pedido:</strong> {{ activePrintPedido.estado }}
         </div>
       </div>
     </div>
     
-    <table class="print-table" style="width: 100%; border-collapse: collapse; font-family: monospace; margin-top: 1rem; color: black;">
+    <table class="print-table">
       <thead>
-        <tr style="background-color: #f2f2f2; border-bottom: 2px solid #000;">
-          <th style="border: 1px solid #000; text-align: left; width: 15%; padding: 4px;">Código</th>
-          <th style="border: 1px solid #000; text-align: left; width: 45%; padding: 4px;">Nombre</th>
-          <th style="border: 1px solid #000; text-align: right; width: 20%; padding: 4px;">Peso</th>
-          <th style="border: 1px solid #000; text-align: right; width: 20%; padding: 4px;">Piezas</th>
+        <tr class="print-thead-row">
+          <th class="print-th-col-code">Código</th>
+          <th class="print-th-col-name">Nombre</th>
+          <th class="print-th-col-num">Peso</th>
+          <th class="print-th-col-num">Piezas</th>
         </tr>
       </thead>
       <tbody>
-        <tr v-for="item in activePrintPedido.items" :key="item.id" style="border-bottom: 1px solid #000;">
-          <td style="border: 1px solid #000; padding: 4px;">
+        <tr v-for="item in activePrintPedido.items" :key="item.id" class="print-tr-border">
+          <td class="print-td">
             <strong>{{ item.codigo_producto }}</strong>
           </td>
-          <td style="border: 1px solid #000; padding: 4px;">
+          <td class="print-td">
             {{ item.Producto?.nombre || 'Producto sin nombre cargado' }}
           </td>
           <!-- Peso (desde pedido_armado_items) -->
-          <td style="border: 1px solid #000; text-align: right; font-weight: bold; padding: 4px;">
+          <td class="print-td text-right fw-bold">
             {{ getPrintArmadoPeso(item.codigo_producto) }}
           </td>
           <!-- Piezas (desde pedido_armado_items) -->
-          <td style="border: 1px solid #000; text-align: right; font-weight: bold; padding: 4px;">
+          <td class="print-td text-right fw-bold">
             {{ getPrintArmadoPiezas(item.codigo_producto) }}
           </td>
         </tr>
         <tr v-if="!activePrintPedido.items || activePrintPedido.items.length === 0">
-          <td colspan="4" style="border: 1px solid #000; padding: 12px; text-align: center; font-size: 0.8rem; color: #555;">
+          <td colspan="4" class="print-empty-cell">
             No hay productos registrados en este pedido.
           </td>
         </tr>
@@ -542,6 +510,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useAuthStore } from '../stores/auth'
 import { useWinDialog } from '../composables/useWinDialog'
+import { generateBarcodeSVG } from '../utils/barcode'
 import { formatDate } from '../utils/dateFormat'
 
 const authStore = useAuthStore()
@@ -713,79 +682,6 @@ const imprimirCodigosModal = () => {
     </html>
   `)
   win.document.close()
-}
-
-// Generador SVG de Código de Barras Code 128 (Usando únicamente el Código del Producto)
-const generateBarcodeSVG = (text, options = {}) => {
-  if (!text) return ''
-  const str = String(text).trim()
-  if (!str) return ''
-  
-  const patterns = [
-    "212222","222122","222221","121223","121322","131222","122213","122312","132212","221213",
-    "221312","231212","112232","122132","122231","113222","123122","123221","223211","221132",
-    "221231","213212","223112","312131","311222","321122","321221","312212","322112","322211",
-    "212123","212321","232121","111323","131123","131321","112313","132113","132311","211313",
-    "231113","231311","112133","112331","132131","113123","113321","133121","313121","211331",
-    "231131","213113","213311","213131","311123","311321","331121","312113","332111","332111",
-    "314111","221411","431111","111224","111422","121124","121421","141122","141221","112214",
-    "112412","122114","122411","142112","142211","241211","221114","411112","411211","211142",
-    "211241","211421","231112","112142","112241","114122","114221","124112","124211","411221",
-    "421121","412121","111143","111341","131141","114113","114311","411113","411311","113141",
-    "114131","311141","411131","211412","211214","211232","2331112"
-  ]
-
-  let codeBuffer = [104]
-  let checkSum = 104
-
-  for (let i = 0; i < str.length; i++) {
-    const charCode = str.charCodeAt(i)
-    let code = charCode - 32
-    if (code < 0 || code > 95) code = 0
-    codeBuffer.push(code)
-    checkSum += code * (i + 1)
-  }
-
-  const checksumVal = checkSum % 103
-  codeBuffer.push(checksumVal)
-  codeBuffer.push(106)
-
-  let bars = ""
-  for (let i = 0; i < codeBuffer.length; i++) {
-    bars += patterns[codeBuffer[i]]
-  }
-
-  const scale = options.scale || 3.5
-  const height = options.height || 95
-  const fontSize = options.fontSize || 20
-  const quietZone = 20
-
-  let x = quietZone
-  let rects = ""
-  let isBar = true
-
-  for (let i = 0; i < bars.length; i++) {
-    const width = parseInt(bars[i], 10) * scale
-    if (isBar) {
-      rects += `<rect x="${x}" y="4" width="${width}" height="${height}" fill="#000000"/>`
-    }
-    x += width
-    isBar = !isBar
-  }
-
-  const totalWidth = x + quietZone
-  const svgHeight = height + fontSize + 15
-
-  const showText = options.showText !== false
-  const textHtml = showText ? `<text x="${totalWidth / 2}" y="${height + fontSize + 8}" font-family="monospace" font-size="${fontSize}" font-weight="900" text-anchor="middle" fill="#000000">${str}</text>` : ''
-
-  const maxWidthCss = options.maxWidth || '100%'
-
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${totalWidth} ${svgHeight}" style="width: 100%; max-width: ${maxWidthCss}; height: auto; display: block; margin: 0 auto;">
-    <rect width="100%" height="100%" fill="#ffffff"/>
-    ${rects}
-    ${textHtml}
-  </svg>`
 }
 
 const catalogProducts = ref([])
@@ -1273,7 +1169,7 @@ onMounted(() => {
 
 /* Hover de filas */
 .order-row:hover td {
-  background-color: #a7f3d0 !important;
+  background-color: rgba(56, 189, 248, 0.12) !important;
 }
 
 /* Soporte responsive master-detail */
@@ -1335,6 +1231,571 @@ onMounted(() => {
   font-size: 0.85rem !important;
   padding: 0 1.25rem !important;
   border-radius: 0 !important;
+}
+
+/* Master-Detail & Buttons */
+.btn-header-action {
+  padding: 0.4rem 0.85rem;
+  font-weight: 700;
+  font-size: 0.84rem;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.master-detail-container {
+  display: flex;
+  gap: 1.5rem;
+  width: 100%;
+  align-items: flex-start;
+}
+
+.master-column {
+  flex: 1 1 35%;
+  max-width: 450px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.detail-column {
+  flex: 1 1 65%;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.preparar-search-box {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: var(--bg-window);
+  padding: 0.25rem 0.5rem;
+  box-shadow: var(--inset-shadow);
+  border-radius: 0;
+  border: 1px solid var(--bevel-light);
+  width: 100%;
+}
+
+.preparar-search-input {
+  border: none;
+  outline: none;
+  font-size: 0.85rem;
+  background: transparent;
+  width: 100%;
+  color: var(--text-primary);
+}
+
+.btn-icon-clear {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+}
+
+.list-container {
+  max-height: calc(100vh - 280px);
+  overflow-y: auto;
+  padding: 0.5rem;
+}
+
+.pedido-item {
+  padding: 0.75rem;
+  border-radius: 0;
+  border: 1px solid var(--bevel-dark);
+  background: var(--bg-secondary);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.badge-sm-rect {
+  font-size: 0.68rem;
+  padding: 2px 6px;
+  border-radius: 0;
+}
+
+.progress-wrapper-pedido {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  width: 110px;
+  align-items: flex-end;
+}
+
+.progress-track-sm {
+  width: 100%;
+  height: 5px;
+  background-color: var(--bevel-dark);
+  border-radius: 0;
+  overflow: hidden;
+  border: 1px solid var(--bevel-light);
+}
+
+.progress-fill-sm {
+  height: 100%;
+  transition: width 0.3s ease;
+  border-radius: 0;
+}
+
+.detail-header-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.5rem 0.75rem;
+  background: var(--bg-secondary);
+  border: 1.5px solid var(--bevel-dark);
+  border-bottom: none;
+}
+
+.btn-barcodes {
+  padding: 3px 10px;
+  font-weight: 800;
+  font-size: 0.82rem;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: var(--bg-window);
+}
+
+.table-container {
+  border: 1.5px solid var(--bevel-dark);
+  border-radius: 0;
+  background: var(--bg-window);
+}
+
+.th-col-cod {
+  width: 75px;
+}
+
+.th-col-num {
+  width: 110px;
+}
+
+.order-row {
+  border-bottom: 1.5px solid var(--bevel-dark);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.empty-selection-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem;
+  text-align: center;
+  color: var(--text-muted);
+  background: var(--bg-window);
+  border: 1px solid var(--bevel-dark);
+}
+
+/* Modals */
+.modal-preparar-dialog {
+  max-width: 460px;
+  width: 98%;
+}
+
+.titlebar-green {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #15803d;
+  color: #ffffff;
+  padding: 0.75rem 1rem;
+}
+
+.btn-close-white {
+  background: none;
+  border: none;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.modal-body-preparar {
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  background: var(--bg-secondary);
+}
+
+.card-product-banner {
+  background: var(--bg-window);
+  padding: 0.85rem;
+  border: 1.5px solid var(--bevel-dark);
+}
+
+.card-solicitado-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #f2f2f2;
+  padding: 0.75rem 0.9rem;
+  border: 1.5px solid #000000;
+}
+
+.form-label-uppercase {
+  font-size: 0.85rem;
+  font-weight: 800;
+  display: block;
+  margin-bottom: 0.35rem;
+  color: var(--text-primary);
+  text-transform: uppercase;
+}
+
+.input-kilos-lg {
+  height: 46px;
+  font-size: 1.2rem;
+  font-weight: 800;
+  padding-right: 3.2rem;
+  text-align: right;
+  border: 2px solid var(--bevel-dark);
+}
+
+.unit-label-kg {
+  position: absolute;
+  right: 0.85rem;
+  font-weight: 800;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  pointer-events: none;
+}
+
+.section-reemplazo {
+  border-top: 1px dashed var(--bevel-dark);
+  padding-top: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+.label-reemplazo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 800;
+  cursor: pointer;
+  color: #d97706;
+}
+
+.checkbox-amber {
+  width: 16px;
+  height: 16px;
+  accent-color: #d97706;
+}
+
+.input-replacement-search {
+  padding-left: 2rem;
+  height: 38px;
+  font-weight: 700;
+}
+
+.alert-replacement-selected {
+  font-size: 0.8rem;
+  background: #eff6ff;
+  color: #1d4ed8;
+  padding: 0.4rem 0.6rem;
+  font-weight: 700;
+  border-left: 3px solid #2563eb;
+  margin-top: 0.2rem;
+}
+
+.modal-footer-preparar {
+  padding: 0.85rem 1.25rem;
+  background: var(--bg-window);
+  border-top: 1px solid var(--bevel-dark);
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.btn-modal-action {
+  height: 40px;
+  padding: 0 1.25rem;
+  font-weight: 700;
+}
+
+/* Barcode Modal */
+.modal-barcode-dialog {
+  width: 850px;
+  max-width: 95vw;
+  max-height: calc(100vh - 2.5rem) !important;
+  max-height: calc(100dvh - 2.5rem) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  margin: auto !important;
+  background: var(--bg-window);
+  border: 3px solid var(--bevel-dark);
+  box-shadow: var(--window-shadow);
+}
+
+
+.titlebar-navy-blue {
+  background: #0b5394;
+  color: #ffffff;
+  padding: 0.75rem 1rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.barcode-subheader {
+  padding: 0.75rem 1.25rem;
+  background: var(--bg-secondary);
+  border-bottom: 1.5px solid var(--bevel-light);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.badge-keyboard-hint {
+  font-size: 0.76rem;
+  color: var(--text-secondary);
+  background: var(--bg-window);
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--bevel-dark);
+  font-weight: bold;
+}
+
+.btn-nav-barcode {
+  padding: 3px 10px;
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+
+.badge-barcode-counter {
+  font-weight: 900;
+  font-size: 0.9rem;
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.15);
+  padding: 3px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+}
+
+.barcode-card-xl {
+  background: var(--bg-secondary);
+  border: 2px solid #0284c7;
+  border-radius: 10px;
+  padding: 1.75rem 1.5rem;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.1s, box-shadow 0.1s;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.barcode-indicator-pill {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #0284c7;
+  color: #ffffff;
+  padding: 2px 14px;
+  border-radius: 12px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+}
+
+.barcode-label-text {
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: var(--text-secondary);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.barcode-code-number {
+  color: #38bdf8;
+  font-family: monospace;
+  font-size: 1.4rem;
+}
+
+.barcode-product-title {
+  font-size: 1.4rem;
+  font-weight: 900;
+  color: var(--text-primary);
+  margin: 0.5rem 0 1.25rem 0;
+  line-height: 1.2;
+}
+
+.barcode-svg-container {
+  background: #ffffff;
+  padding: 16px 24px;
+  border: 2.5px dashed #0284c7;
+  border-radius: 10px;
+  margin: 0 auto 16px auto;
+  max-width: 440px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+}
+
+.qty-hero-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: rgba(245, 158, 11, 0.15);
+  border: 2px solid #f59e0b;
+  border-radius: 10px;
+  padding: 10px 32px;
+  margin: 6px auto 0 auto;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.2);
+}
+
+.qty-hero-label {
+  font-size: 13px;
+  font-weight: 800;
+  color: #fbbf24;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.qty-hero-value {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.qty-hero-number {
+  font-size: 32px;
+  font-weight: 900;
+  color: #fbbf24;
+  font-family: 'Consolas', monospace;
+  line-height: 1.1;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.footer-barcode-modal {
+  padding: 0.85rem 1.25rem;
+  background: var(--bg-secondary);
+  border-top: 1.5px solid var(--bevel-dark);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* Print Styles */
+.print-brand-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.print-brand-title {
+  font-family: monospace;
+  font-weight: bold;
+  margin: 0;
+  font-size: 24px;
+  color: black;
+}
+
+.print-brand-subtitle {
+  font-family: monospace;
+  font-size: 0.75rem;
+  margin: 2px 0 0 0;
+  color: black;
+}
+
+.print-doc-right {
+  text-align: right;
+  font-family: monospace;
+}
+
+.print-doc-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: bold;
+  color: black;
+}
+
+.print-doc-subtitle {
+  margin: 2px 0 0 0;
+  font-size: 0.75rem;
+  color: black;
+}
+
+.print-info-grid {
+  margin-top: 1rem;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  font-family: monospace;
+  font-size: 0.85rem;
+  border-top: 1px dashed #000;
+  border-bottom: 1px dashed #000;
+  padding: 0.5rem 0;
+  color: black;
+}
+
+.print-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: monospace;
+  margin-top: 1rem;
+  color: black;
+}
+
+.print-thead-row {
+  background-color: #f2f2f2;
+  border-bottom: 2px solid #000;
+}
+
+.print-th-col-code {
+  border: 1px solid #000;
+  text-align: left;
+  width: 15%;
+  padding: 4px;
+}
+
+.print-th-col-name {
+  border: 1px solid #000;
+  text-align: left;
+  width: 45%;
+  padding: 4px;
+}
+
+.print-th-col-num {
+  border: 1px solid #000;
+  text-align: right;
+  width: 20%;
+  padding: 4px;
+}
+
+.print-tr-border {
+  border-bottom: 1px solid #000;
+}
+
+.print-td {
+  border: 1px solid #000;
+  padding: 4px;
+}
+
+.print-empty-cell {
+  border: 1px solid #000;
+  padding: 12px;
+  text-align: center;
+  font-size: 0.8rem;
+  color: #555;
 }
 </style>
 

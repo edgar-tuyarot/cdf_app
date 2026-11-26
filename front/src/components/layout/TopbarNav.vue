@@ -2,6 +2,7 @@
 import { computed, ref, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../../stores/auth'
+import NotificationBell from './NotificationBell.vue'
 const route = useRoute()
 const router = useRouter()
 const authStore = useAuthStore()
@@ -17,6 +18,8 @@ const groups = [
     icon: 'ph-package',
     items: [
       { name: 'Productos', path: '/productos', icon: 'ph-package', roles: ['Admin', 'Referente', 'Preparador', 'Feteador', 'Envasador'] },
+      { name: 'Control de Stock Móvil', path: '/control-stock-mobile', icon: 'ph-clipboard-text', roles: ['Admin', 'Referente', 'Preparador', 'Feteador', 'Envasador', 'Sucursal', 'Usuario', 'Colaborador'] },
+      { name: 'Ajuste Directo Block', path: '/ajuste-directo-block', icon: 'ph-sliders', roles: ['Admin', 'Referente', 'Preparador', 'Feteador', 'Envasador'] },
       { name: 'Stock Sucursales', path: '/wms-stock-ubicaciones', icon: 'ph-buildings', roles: ['Admin', 'Referente', 'Preparador', 'Feteador', 'Envasador', 'Usuario'] },
       { name: 'Historial de Stock', path: '/movimientos-stock', icon: 'ph-clock-counter-clockwise', roles: ['Admin', 'Referente'] },
       { name: 'Vencimientos', path: '/vencimientos', icon: 'ph-calendar', roles: ['Admin', 'Referente', 'Preparador', 'Feteador', 'Envasador', 'Usuario'] },
@@ -27,24 +30,10 @@ const groups = [
     icon: 'ph-arrows-down-up',
     items: [
       { name: 'Ingreso Mercadería', path: '/ingresos', icon: 'ph-download-simple', roles: ['Admin', 'Referente', 'Preparador', 'Feteador', 'Envasador', 'Usuario'] },
-      { 
-        name: 'Ingresos Pendientes', 
-        icon: 'ph-clock-afternoon', 
-        roles: ['Admin', 'Referente', 'Preparador', 'Feteador', 'Envasador', 'Usuario'],
-        children: [
-          { name: 'Proveedores', path: '/wms-ordenes-ingreso-pendientes-proveedores', icon: 'ph-storefront', roles: ['Admin', 'Referente', 'Preparador', 'Feteador', 'Envasador', 'Usuario'] },
-          { name: 'Sucursales / CD', path: '/wms-ordenes-ingreso-pendientes-sucursales', icon: 'ph-truck-trailer', roles: ['Admin', 'Referente', 'Preparador', 'Feteador', 'Envasador', 'Usuario'] }
-        ]
-      },
-      { 
-        name: 'Ingresos Finalizados', 
-        icon: 'ph-receipt', 
-        roles: ['Admin', 'Referente', 'Preparador', 'Feteador', 'Envasador', 'Usuario'],
-        children: [
-          { name: 'Transferencias', path: '/ingresos-historial-transferencias', icon: 'ph-truck-trailer', roles: ['Admin', 'Referente', 'Preparador', 'Feteador', 'Envasador', 'Usuario'] },
-          { name: 'Proveedores', path: '/ingresos-historial-proveedores', icon: 'ph-storefront', roles: ['Admin', 'Referente', 'Preparador', 'Feteador', 'Envasador', 'Usuario'] }
-        ]
-      },
+      { name: 'Próximas Entregas', path: '/proximas-entregas', icon: 'ph-calendar-check', roles: ['Admin', 'Referente', 'Preparador', 'Feteador', 'Envasador', 'Usuario'] },
+      { name: 'Cargar Próximas Entregas', path: '/proximas-entregas/cargar', icon: 'ph-plus-circle', roles: ['Admin', 'Referente', 'Preparador', 'Feteador', 'Envasador', 'Usuario'] },
+      { name: 'Ingresos Pendientes', path: '/wms-ordenes-ingreso-pendientes', icon: 'ph-clock-afternoon', roles: ['Admin', 'Referente', 'Preparador', 'Feteador', 'Envasador', 'Usuario'] },
+      { name: 'Ingresos Finalizados', path: '/ingresos-historial', icon: 'ph-receipt', roles: ['Admin', 'Referente', 'Preparador', 'Feteador', 'Envasador', 'Usuario'] },
       { name: 'Egresos Finalizados', path: '/egresos-historial', icon: 'ph-clock-counter-clockwise', roles: ['Admin', 'Referente', 'Preparador', 'Feteador', 'Envasador', 'Usuario'] },
     ]
   },
@@ -71,6 +60,14 @@ const groups = [
       { name: 'Demanda Pendiente', path: '/demanda-pendiente', icon: 'ph-clipboard-text', roles: ['Admin', 'Referente', 'Preparador', 'Colaborador', 'Usuario'] },
       { divider: true },
       { name: 'Logs de Preparaciones', path: '/logs-armado-pedidos', icon: 'ph-list-checks', roles: ['Admin', 'Referente', 'Preparador', 'Colaborador', 'Usuario'] }
+    ]
+  },
+  {
+    name: 'Reportes',
+    icon: 'ph-chart-line-up',
+    items: [
+      { name: 'Demanda Insatisfecha', path: '/reportes/demanda-insatisfecha', icon: 'ph-trend-down', roles: ['Admin', 'Referente', 'Preparador', 'Colaborador', 'Usuario'] },
+      { name: 'Control de Existencias', path: '/control-stock-reporte', icon: 'ph-clipboard-text', roles: ['Admin', 'Referente', 'Preparador', 'Colaborador', 'Usuario', 'Sucursal'] }
     ]
   },
   {
@@ -193,9 +190,8 @@ onUnmounted(() => {
   <header class="topbar-header no-print">
     <div class="topbar-main">
       <!-- Sección Izquierda: Logo y Título -->
-      <div class="topbar-brand" @click="router.push('/')">
-        <div class="brand-badge">CDF</div>
-        <span class="brand-text">Gestión</span>
+      <div class="topbar-brand" style="color: #fff;" @click="router.push('/')">
+        <span class="brand-text" style="font-weight: bold;">CDF-Gestion</span>
       </div>
 
       <!-- Menú Navegación Horizontal con Dropdowns (Desktop) -->
@@ -213,9 +209,7 @@ onUnmounted(() => {
             :class="{ 'group-active': isGroupActive(group), 'dropdown-open': activeDropdown === group.name }"
             @click.stop="toggleDropdown(group.name)"
           >
-            <i class="ph group-icon" :class="group.icon"></i>
             <span>{{ group.name }}</span>
-            <i class="ph ph-caret-down caret-icon"></i>
           </button>
 
           <!-- Menú desplegable dropdown -->
@@ -237,7 +231,6 @@ onUnmounted(() => {
                   :class="{ active: isActive(item.path) }"
                   @click="navigateTo(item.path)"
                 >
-                  <i class="ph item-icon" :class="item.icon"></i>
                   <span class="item-text">{{ item.name }}</span>
                 </div>
 
@@ -250,10 +243,9 @@ onUnmounted(() => {
                   @mouseleave="activeSubmenu = null"
                 >
                   <div class="item-main-content">
-                    <i class="ph item-icon" :class="item.icon"></i>
                     <span class="item-text">{{ item.name }}</span>
                   </div>
-                  <i class="ph ph-caret-right caret-right-icon"></i>
+                  <span class="sub-arrow">›</span>
 
                   <!-- Panel Flotante Submenú Lateral -->
                   <transition name="dropdown-fade">
@@ -265,7 +257,6 @@ onUnmounted(() => {
                         :class="{ active: isActive(child.path) }"
                         @click.stop="navigateTo(child.path)"
                       >
-                        <i class="ph item-icon" :class="child.icon"></i>
                         <span class="item-text">{{ child.name }}</span>
                       </div>
                     </div>
@@ -281,29 +272,36 @@ onUnmounted(() => {
       <!-- Botón de retorno para rol Colaborador -->
       <div v-else class="colaborador-nav">
         <button v-if="route.path !== '/'" class="back-btn" @click="router.push('/')">
-          <i class="ph ph-arrow-left"></i>
           <span>Volver al Menú</span>
         </button>
       </div>
 
       <!-- Sección Derecha: Usuario, Tema & Logout -->
       <div class="topbar-right">
-        <div class="user-badge" v-if="authStore.user">
-          <i class="ph ph-user"></i>
-          <span class="user-name">{{ authStore.user.nombre || authStore.user.usuario }}</span>
-          <span class="user-role">({{ authStore.user.rol }})</span>
-        </div>
-
+        <!-- Notificaciones -->
+        <NotificationBell />
 
 
         <button @click="handleLogout" class="logout-btn" title="Cerrar sesión en CDF Gestión">
-          <i class="ph ph-sign-out"></i>
           <span class="logout-text">Salir</span>
         </button>
 
         <!-- Hamburguesa Móvil -->
-        <button class="mobile-toggle-btn" @click="isMobileMenuOpen = !isMobileMenuOpen">
-          <i class="ph" :class="isMobileMenuOpen ? 'ph-x' : 'ph-list'"></i>
+        <button
+          class="mobile-toggle-btn"
+          :title="isMobileMenuOpen ? 'Cerrar menú' : 'Menú'"
+          :aria-label="isMobileMenuOpen ? 'Cerrar menú' : 'Menú'"
+          @click="isMobileMenuOpen = !isMobileMenuOpen"
+        >
+          <svg v-if="!isMobileMenuOpen" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+          <svg v-else width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
         </button>
       </div>
     </div>
@@ -314,7 +312,6 @@ onUnmounted(() => {
         <div class="mobile-menu-content">
           <div v-for="group in menuGroups" :key="'mob-' + group.name" class="mobile-group">
             <div class="mobile-group-title">
-              <i class="ph" :class="group.icon"></i>
               <span>{{ group.name }}</span>
             </div>
             <div class="mobile-group-items">
@@ -332,24 +329,21 @@ onUnmounted(() => {
                   :class="{ active: isActive(item.path) }"
                   @click="navigateTo(item.path)"
                 >
-                  <i class="ph" :class="item.icon"></i>
                   <span>{{ item.name }}</span>
                 </div>
 
                 <div v-else class="mobile-subgroup">
                   <div class="mobile-subgroup-title">
-                    <i class="ph" :class="item.icon"></i>
                     <span>{{ item.name }}</span>
                   </div>
                   <div class="mobile-subgroup-items">
                     <div 
-                      v-for="child in item.children"
+                      v-for="child in item.children" 
                       :key="'mob-child-' + child.path"
                       class="mobile-item child"
                       :class="{ active: isActive(child.path) }"
                       @click="navigateTo(child.path)"
                     >
-                      <i class="ph" :class="child.icon"></i>
                       <span>{{ child.name }}</span>
                     </div>
                   </div>

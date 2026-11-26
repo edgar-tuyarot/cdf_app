@@ -27,9 +27,7 @@
               placeholder="Ej: jamón, 1001..." 
               style="border: none; outline: none; background: transparent; width: 100%; color: var(--text-primary); font-size: 0.88rem; font-weight: 600;"
             />
-            <button v-if="searchQuery" @click="searchQuery = ''" style="background: none; border: none; cursor: pointer; color: var(--text-muted); display: flex; align-items: center;">
-              <i class="ph ph-x-circle" style="font-size: 1rem;"></i>
-            </button>
+            <button v-if="searchQuery" @click="searchQuery = ''" class="btn-clear-search">✕</button>
           </div>
         </div>
       </div>
@@ -138,9 +136,7 @@
             <span class="win-dialog-titlebar-text" style="font-weight: 800; font-size: 0.95rem; color: white; display: flex; align-items: center; gap: 0.4rem;">
               <i class="ph ph-pencil-simple text-blue"></i> Editar Lote de Vencimiento
             </span>
-            <button class="win-dialog-close" style="color: white;" @click="showEditLoteModal = false">
-              <i class="ph ph-x"></i>
-            </button>
+            <button class="win-dialog-close" style="color: white;" @click="showEditLoteModal = false">✕</button>
           </div>
 
           <div class="win-dialog-body" style="padding: 1.25rem; display: flex; flex-direction: column; gap: 1rem;">

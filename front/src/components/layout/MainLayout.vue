@@ -3,6 +3,7 @@ import { useRoute, RouterView } from 'vue-router'
 import TopbarNav from './TopbarNav.vue'
 
 const route = useRoute()
+const cachedViews = ['Ingresos', 'Pedidos', 'AjusteDirectoBlock']
 </script>
 
 <template>
@@ -15,7 +16,14 @@ const route = useRoute()
     <TopbarNav />
 
     <main class="page-content">
-      <RouterView />
+      <RouterView v-slot="{ Component, route: currentRoute }">
+        <KeepAlive :include="cachedViews">
+          <component 
+            :is="Component" 
+            :key="currentRoute.meta?.keepAlive ? currentRoute.name : currentRoute.fullPath" 
+          />
+        </KeepAlive>
+      </RouterView>
     </main>
   </div>
 </template>

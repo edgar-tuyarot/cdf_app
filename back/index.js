@@ -25,19 +25,22 @@ const fraccionadosRoutes = require('./src/routes/fraccionados');
 const pedidosRoutes = require('./src/routes/pedidos');
 const sucursalesRoutes = require('./src/routes/sucursales');
 const proveedoresRoutes = require('./src/routes/proveedores');
-const ingresoSucursalesRoutes = require('./src/routes/ingresosSucursales');
 const dashboardRoutes = require('./src/routes/dashboard');
 const authRoutes = require('./src/routes/auth');
 const permisosRoutes = require('./src/routes/permisos');
 const ubicacionesRoutes = require('./src/routes/ubicaciones');
 const usuariosRoutes = require('./src/routes/usuarios');
-const ordenesCompraRoutes = require('./src/routes/ordenesCompra');
+const proximosIngresosRoutes = require('./src/routes/proximosIngresos');
+const notificacionesRoutes = require('./src/routes/notificaciones');
 const wmsRoutes = require('./src/routes/wms');
 const registrosRoutes = require('./src/routes/registros');
+const reportesRoutes = require('./src/routes/reportes');
+const relevamientoStockRoutes = require('./src/routes/relevamientoStock');
 const productosController = require('./src/controllers/productosController');
 
 // --- Catálogo y Stock ---
 app.use('/api/productos', productosRoutes);
+app.use('/api/relevamiento-stock', relevamientoStockRoutes);
 // Endpoint directo de consulta rápida de movimientos de stock
 app.get('/api/movimientos-stock', productosController.obtenerMovimientosStock);
 
@@ -45,7 +48,6 @@ app.get('/api/movimientos-stock', productosController.obtenerMovimientosStock);
 app.use('/api/procesos', procesosRoutes);
 app.use('/api/fraccionados', fraccionadosRoutes);
 app.use('/api/pedidos', pedidosRoutes);
-app.use('/api/ingreso-sucursales', ingresoSucursalesRoutes);
 
 // --- Maestros / Configuración de Entidades ---
 app.use('/api/sucursales', sucursalesRoutes);
@@ -54,9 +56,12 @@ app.use('/api/ubicaciones', ubicacionesRoutes);
 app.use('/api/usuarios', usuariosRoutes);
 app.use('/api/permisos', permisosRoutes);
 
-// --- Compras y Auditoría ---
-app.use('/api/ordenes-compra', ordenesCompraRoutes);
+// --- Ingresos, Notificaciones y Auditoría ---
+app.use('/api/proximos-ingresos', proximosIngresosRoutes);
+app.use('/api/notificaciones', notificacionesRoutes);
 app.use('/api/registros', registrosRoutes);
+app.use('/api/reportes', reportesRoutes);
+
 app.use('/api/dashboard', dashboardRoutes);
 // Alias mantenido para compatibilidad con métricas de operario en Dashboard.vue
 app.use('/api/produccion', dashboardRoutes);
@@ -93,8 +98,12 @@ app.use((err, req, res, next) => {
   });
 });
 
+const cronService = require('./src/services/cronService');
+
 // Arrancar servidor
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`Servidor backend corriendo en http://localhost:${PORT}`);
+  // Tareas automáticas en segundo plano con Block WMS suspendidas (operación 100% manual a pedido del usuario)
+  // cronService.iniciarTareasProgramadas();
 });

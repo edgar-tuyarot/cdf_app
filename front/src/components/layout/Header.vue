@@ -31,12 +31,11 @@ const pageTitle = computed(() => {
     <div class="header-left">
       <!-- Botón Volver para Colaborador -->
       <button v-if="showBackButton" class="back-btn" @click="router.push('/')">
-        <i class="ph ph-arrow-left"></i>
         <span>Volver</span>
       </button>
       <!-- Botón Hamburguesa para otros roles -->
-      <button v-else-if="!isColaborador" class="menu-toggle" @click="emit('toggle-menu')">
-        <i class="ph ph-list"></i>
+      <button v-else-if="!isColaborador" class="menu-toggle" @click="emit('toggle-menu')" style="width: auto; padding: 0 0.5rem; font-size: 0.8rem; font-weight: 700;">
+        <span>Menú</span>
       </button>
       <h2 class="page-title">{{ pageTitle }}</h2>
     </div>

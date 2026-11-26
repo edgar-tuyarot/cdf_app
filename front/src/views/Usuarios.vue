@@ -7,7 +7,7 @@
       </div>
       <div class="header-actions mt-2">
         <button class="btn btn-primary" @click="openModal()">
-          <i class="ph ph-user-plus"></i> Nuevo Usuario
+          Nuevo Usuario
         </button>
       </div>
     </div>
@@ -27,7 +27,7 @@
               <th>Nombre de Usuario</th>
               <th>Rol</th>
               <th>Ubicación Asignada</th>
-              <th class="text-right" style="width: 150px;">Acciones</th>
+              <th class="text-right" style="width: 170px;">Acciones</th>
             </tr>
           </thead>
           <tbody>
@@ -35,29 +35,22 @@
               <td class="text-center"><strong>{{ user.id }}</strong></td>
               <td>{{ user.nombre }}</td>
               <td>
-                <span class="badge" style="background-color: var(--accent-primary-light); color: var(--accent-primary); border: 1px solid var(--accent-primary);">
-                  {{ user.rol }}
-                </span>
+                <span class="font-bold text-primary">{{ user.rol }}</span>
               </td>
               <td>
-                <span v-if="user.Ubicacion" class="badge" style="background-color: #e2f0d9; color: #385723; border: 1px solid #c5e0b4;">
-                  <i class="ph ph-map-pin"></i> [{{ user.Ubicacion.numero }}] {{ user.Ubicacion.nombre }}
-                </span>
+                <span v-if="user.Ubicacion">[{{ user.Ubicacion.numero }}] {{ user.Ubicacion.nombre }}</span>
                 <span v-else class="text-muted" style="font-style: italic;">Sin ubicación asignada</span>
               </td>
               <td class="text-right">
-                <div class="action-buttons" style="justify-content: flex-end; gap: 0.25rem;">
-                  <button class="btn-icon btn-edit" @click="openModal(user)" title="Editar">
-                    <i class="ph ph-pencil-simple"></i>
-                  </button>
+                <div class="action-buttons" style="justify-content: flex-end; display: flex; gap: 0.35rem;">
+                  <button class="btn-action-text" @click="openModal(user)">Editar</button>
                   <button 
-                    class="btn-icon btn-delete" 
+                    class="btn-action-text text-danger" 
                     @click="deleteUsuario(user)" 
-                    title="Eliminar"
                     :disabled="user.nombre === 'admin'"
                     :style="user.nombre === 'admin' ? 'opacity: 0.4; cursor: not-allowed;' : ''"
                   >
-                    <i class="ph ph-trash"></i>
+                    Eliminar
                   </button>
                 </div>
               </td>
@@ -79,12 +72,10 @@
 
     <!-- Modal Nuevo / Editar -->
     <div v-if="showModal" class="modal-overlay" @click.self="closeModal">
-      <div class="modal-content animate-slide-up" style="max-width: 500px;">
+      <div class="modal-content animate-slide-up" style="max-width: 350px;">
         <div class="modal-header">
           <h3 class="modal-title">{{ isEditing ? 'Editar Usuario' : 'Nuevo Usuario' }}</h3>
-          <button class="btn-icon" @click="closeModal">
-            <i class="ph ph-x"></i>
-          </button>
+          <button class="win-dialog-close" @click="closeModal">✕</button>
         </div>
         
         <div class="modal-body" style="display: flex; flex-direction: column; gap: 1rem;">
@@ -92,7 +83,7 @@
             <label class="form-label">Nombre de Usuario *</label>
             <input 
               type="text" 
-              class="form-input" 
+              class="form-control" 
               v-model="currentUsuario.nombre" 
               placeholder="Ej. juan.perez"
               required
@@ -108,7 +99,7 @@
             </label>
             <input 
               type="password" 
-              class="form-input" 
+              class="form-control" 
               v-model="currentUsuario.contrasena" 
               placeholder="Contraseña de acceso"
               :required="!isEditing"
@@ -117,7 +108,7 @@
 
           <div class="form-group">
             <label class="form-label">Rol del Usuario *</label>
-            <select class="form-input" v-model="currentUsuario.rol" required :disabled="isEditing && currentUsuario.nombre === 'admin'">
+            <select class="form-control" v-model="currentUsuario.rol" required :disabled="isEditing && currentUsuario.nombre === 'admin'">
               <option value="" disabled>Selecciona un rol</option>
               <option v-for="r in rolesDisponibles" :key="r" :value="r">{{ r }}</option>
             </select>
@@ -125,7 +116,7 @@
 
           <div class="form-group">
             <label class="form-label">Ubicación Asociada</label>
-            <select class="form-input" v-model="currentUsuario.id_ubicacion">
+            <select class="form-control" v-model="currentUsuario.id_ubicacion">
               <option :value="null">Sin ubicación asignada</option>
               <option v-for="ub in ubicaciones" :key="ub.id" :value="ub.id">
                 [{{ ub.numero }}] {{ ub.nombre }}

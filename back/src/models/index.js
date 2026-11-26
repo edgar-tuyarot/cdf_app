@@ -141,38 +141,6 @@ const Proveedor = sequelize.define('Proveedor', {
   timestamps: false
 });
 
-const IngresoRecorte = sequelize.define('IngresoRecorte', {
-  id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-  id_ubicacion: {
-    type: DataTypes.INTEGER,
-    allowNull: false,
-    references: {
-      model: 'ubicaciones',
-      key: 'id'
-    }
-  },
-  id_sucursal: {
-    type: DataTypes.INTEGER,
-    allowNull: false,
-    references: {
-      model: 'sucursales',
-      key: 'id'
-    }
-  },
-  fecha: { type: DataTypes.DATE, defaultValue: DataTypes.NOW },
-  id_producto: {
-    type: DataTypes.STRING,
-    allowNull: false,
-    references: {
-      model: 'productos',
-      key: 'codigo'
-    }
-  },
-  peso_recorte: { type: DataTypes.DECIMAL(10, 3), defaultValue: 0 }
-}, {
-  tableName: 'ingreso_recortes',
-  timestamps: false
-});
 
 const Proceso = sequelize.define('Proceso', {
   id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
@@ -461,42 +429,6 @@ const IngresoProveedor = sequelize.define('IngresoProveedor', {
   timestamps: false
 });
 
-const IngresoSucursal = sequelize.define('IngresoSucursal', {
-  id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-  id_ubicacion: {
-    type: DataTypes.INTEGER,
-    allowNull: false,
-    references: {
-      model: 'ubicaciones',
-      key: 'id'
-    }
-  },
-  codigo_producto: {
-    type: DataTypes.STRING,
-    allowNull: false,
-    references: {
-      model: 'productos',
-      key: 'codigo'
-    },
-    onDelete: 'CASCADE'
-  },
-  piezas: { type: DataTypes.INTEGER, allowNull: false },
-  peso: { type: DataTypes.DECIMAL(10, 3), defaultValue: 0 },
-  sucursal_id: {
-    type: DataTypes.INTEGER,
-    allowNull: false,
-    references: {
-      model: 'sucursales',
-      key: 'id'
-    },
-    onDelete: 'CASCADE'
-  },
-  vencimiento: { type: DataTypes.DATEONLY, allowNull: false },
-  fecha: { type: DataTypes.DATE, defaultValue: DataTypes.NOW }
-}, {
-  tableName: 'ingresos_sucursales',
-  timestamps: false
-});
 
 const MovimientoStock = sequelize.define('MovimientoStock', {
   id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
@@ -600,17 +532,6 @@ ProductoPedido.belongsTo(Producto, { foreignKey: 'codigo_producto', as: 'Product
 Pedido.belongsToMany(Producto, { through: ProductoPedido, foreignKey: 'id_pedido', otherKey: 'codigo_producto', as: 'productos' });
 Producto.belongsToMany(Pedido, { through: ProductoPedido, foreignKey: 'codigo_producto', otherKey: 'id_pedido', as: 'pedidos' });
 
-Sucursal.hasMany(IngresoRecorte, { foreignKey: 'id_sucursal', as: 'IngresosRecortes' });
-IngresoRecorte.belongsTo(Sucursal, { foreignKey: 'id_sucursal', as: 'Sucursal' });
-
-Producto.hasMany(IngresoRecorte, { foreignKey: 'id_producto', as: 'IngresosRecortes' });
-IngresoRecorte.belongsTo(Producto, { foreignKey: 'id_producto', as: 'Producto' });
-
-Sucursal.hasMany(IngresoSucursal, { foreignKey: 'sucursal_id', as: 'IngresosSucursales', onDelete: 'CASCADE' });
-IngresoSucursal.belongsTo(Sucursal, { foreignKey: 'sucursal_id', as: 'Sucursal' });
-
-Producto.hasMany(IngresoSucursal, { foreignKey: 'codigo_producto', as: 'IngresosSucursales', onDelete: 'CASCADE' });
-IngresoSucursal.belongsTo(Producto, { foreignKey: 'codigo_producto', as: 'Producto' });
 
 Pedido.hasMany(DescuentoStock, { foreignKey: 'id_pedido', as: 'Descuentos' });
 DescuentoStock.belongsTo(Pedido, { foreignKey: 'id_pedido', as: 'Pedido' });
@@ -926,11 +847,6 @@ Ubicacion.hasMany(Proceso, { foreignKey: 'id_ubicacion' });
 LogConversion.belongsTo(Ubicacion, { foreignKey: 'id_ubicacion', as: 'Ubicacion' });
 Ubicacion.hasMany(LogConversion, { foreignKey: 'id_ubicacion' });
 
-IngresoRecorte.belongsTo(Ubicacion, { foreignKey: 'id_ubicacion', as: 'Ubicacion' });
-Ubicacion.hasMany(IngresoRecorte, { foreignKey: 'id_ubicacion' });
-
-IngresoSucursal.belongsTo(Ubicacion, { foreignKey: 'id_ubicacion', as: 'Ubicacion' });
-Ubicacion.hasMany(IngresoSucursal, { foreignKey: 'id_ubicacion' });
 
 IngresoProveedor.belongsTo(Ubicacion, { foreignKey: 'id_ubicacion', as: 'Ubicacion' });
 Ubicacion.hasMany(IngresoProveedor, { foreignKey: 'id_ubicacion' });
@@ -1037,71 +953,6 @@ const RolPermiso = sequelize.define('RolPermiso', {
   timestamps: false
 });
 
-const OrdenCompra = sequelize.define('OrdenCompra', {
-  id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-  numero_orden: { type: DataTypes.STRING, allowNull: false },
-  id_proveedor: {
-    type: DataTypes.INTEGER,
-    allowNull: false,
-    references: {
-      model: 'proveedores',
-      key: 'id'
-    },
-    onDelete: 'CASCADE'
-  },
-  fecha: { type: DataTypes.DATEONLY, defaultValue: DataTypes.NOW },
-  estado: { type: DataTypes.STRING, defaultValue: 'Pendiente' }, // 'Pendiente', 'Recibida', 'Cancelada'
-  observaciones: { type: DataTypes.TEXT, allowNull: true },
-  id_ubicacion: {
-    type: DataTypes.INTEGER,
-    allowNull: true,
-    references: {
-      model: 'ubicaciones',
-      key: 'id'
-    },
-    onDelete: 'SET NULL'
-  }
-}, {
-  tableName: 'ordenes_compra',
-  timestamps: true
-});
-
-const OrdenCompraItem = sequelize.define('OrdenCompraItem', {
-  id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
-  id_orden_compra: {
-    type: DataTypes.INTEGER,
-    allowNull: false,
-    references: {
-      model: 'ordenes_compra',
-      key: 'id'
-    },
-    onDelete: 'CASCADE'
-  },
-  codigo_producto: {
-    type: DataTypes.STRING,
-    allowNull: false,
-    references: {
-      model: 'productos',
-      key: 'codigo'
-    },
-    onDelete: 'CASCADE'
-  },
-  cantidad_cajas: { type: DataTypes.DECIMAL(10, 3), defaultValue: 0 },
-  cantidad_piezas: { type: DataTypes.INTEGER, defaultValue: 0 },
-  timestamp: { type: DataTypes.DATE, defaultValue: DataTypes.NOW }
-}, {
-  tableName: 'orden_compra_items',
-  timestamps: false
-});
-
-OrdenCompra.belongsTo(Proveedor, { foreignKey: 'id_proveedor', as: 'proveedor' });
-Proveedor.hasMany(OrdenCompra, { foreignKey: 'id_proveedor', as: 'ordenesCompra' });
-
-OrdenCompra.hasMany(OrdenCompraItem, { foreignKey: 'id_orden_compra', as: 'items', onDelete: 'CASCADE' });
-OrdenCompraItem.belongsTo(OrdenCompra, { foreignKey: 'id_orden_compra', as: 'ordenCompra' });
-
-OrdenCompraItem.belongsTo(Producto, { foreignKey: 'codigo_producto', as: 'producto' });
-Producto.hasMany(OrdenCompraItem, { foreignKey: 'codigo_producto', as: 'ordenCompraItems' });
 
 const Registro = sequelize.define('Registro', {
   id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
@@ -1113,6 +964,176 @@ const Registro = sequelize.define('Registro', {
   tableName: 'registros',
   timestamps: false
 });
+
+const ProximoIngreso = sequelize.define('ProximoIngreso', {
+  id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+  id_proveedor: {
+    type: DataTypes.INTEGER,
+    allowNull: false,
+    references: {
+      model: 'proveedores',
+      key: 'id'
+    },
+    onDelete: 'CASCADE'
+  },
+  fecha: { type: DataTypes.DATEONLY, allowNull: false },
+  codigo_producto: {
+    type: DataTypes.STRING,
+    allowNull: false,
+    references: {
+      model: 'productos',
+      key: 'codigo'
+    },
+    onDelete: 'CASCADE'
+  },
+  cajas: { type: DataTypes.DECIMAL(10, 2), allowNull: false, defaultValue: 1 },
+  estado: { type: DataTypes.STRING, defaultValue: 'Pendiente' }, // 'Pendiente', 'Ingresado', 'Cancelado'
+  observaciones: { type: DataTypes.TEXT, allowNull: true },
+  id_ubicacion: { type: DataTypes.INTEGER, allowNull: true }
+}, {
+  tableName: 'proximos_ingresos',
+  timestamps: false
+});
+
+ProximoIngreso.belongsTo(Proveedor, { foreignKey: 'id_proveedor', as: 'proveedor' });
+Proveedor.hasMany(ProximoIngreso, { foreignKey: 'id_proveedor', as: 'proximosIngresos' });
+
+ProximoIngreso.belongsTo(Producto, { foreignKey: 'codigo_producto', as: 'producto' });
+Producto.hasMany(ProximoIngreso, { foreignKey: 'codigo_producto', as: 'proximosIngresos' });
+
+const Notificacion = sequelize.define('Notificacion', {
+  id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+  fecha: {
+    type: DataTypes.DATEONLY,
+    allowNull: false,
+    defaultValue: () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+  },
+  hora: {
+    type: DataTypes.STRING(10),
+    allowNull: false,
+    defaultValue: () => {
+      const d = new Date();
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+  },
+  mensaje: { type: DataTypes.TEXT, allowNull: false },
+  rol: { type: DataTypes.STRING(50), allowNull: true, defaultValue: null }, // Rol destinatario ('Admin', 'Preparador', etc., o null/todos para todos)
+  leida: { type: DataTypes.BOOLEAN, defaultValue: false },
+  tipo: { type: DataTypes.STRING(30), defaultValue: 'info' }, // 'info', 'warning', 'success', 'error'
+  origen: { type: DataTypes.STRING(50), allowNull: true },
+  id_ubicacion: { type: DataTypes.INTEGER, allowNull: true }
+}, {
+  tableName: 'notificaciones',
+  timestamps: true,
+  hooks: {
+    beforeValidate: (notif) => {
+      const d = new Date();
+      if (!notif.fecha) {
+        notif.fecha = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+      if (!notif.hora) {
+        notif.hora = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      }
+    }
+  }
+});
+
+const WmsIngresoRegistro = sequelize.define('WmsIngresoRegistro', {
+  id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+  orden_wms: { type: DataTypes.STRING(100), allowNull: false, unique: true },
+  id_ordenes: { type: DataTypes.INTEGER, allowNull: true },
+  proveedor: { type: DataTypes.STRING(255), allowNull: true },
+  fecha_alta: { type: DataTypes.STRING(50), allowNull: true },
+  fecha_programada: { type: DataTypes.STRING(50), allowNull: true },
+  notificado: { type: DataTypes.BOOLEAN, defaultValue: true }
+}, {
+  tableName: 'wms_ingresos_registrados',
+  timestamps: true
+});
+
+const RelevamientoStock = sequelize.define('RelevamientoStock', {
+  id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+  id_sucursal: {
+    type: DataTypes.INTEGER,
+    allowNull: false,
+    references: {
+      model: 'sucursales',
+      key: 'id'
+    },
+    onDelete: 'CASCADE'
+  },
+  responsable: { type: DataTypes.STRING(150), allowNull: false },
+  fecha: { type: DataTypes.DATE, defaultValue: DataTypes.NOW },
+  total_productos: { type: DataTypes.INTEGER, defaultValue: 0 },
+  total_con_stock: { type: DataTypes.INTEGER, defaultValue: 0 },
+  total_sin_stock: { type: DataTypes.INTEGER, defaultValue: 0 },
+  observaciones: { type: DataTypes.TEXT, allowNull: true }
+}, {
+  tableName: 'relevamientos_stock',
+  timestamps: true
+});
+
+const RelevamientoStockItem = sequelize.define('RelevamientoStockItem', {
+  id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+  id_relevamiento: {
+    type: DataTypes.INTEGER,
+    allowNull: false,
+    references: {
+      model: 'relevamientos_stock',
+      key: 'id'
+    },
+    onDelete: 'CASCADE'
+  },
+  codigo_producto: {
+    type: DataTypes.STRING,
+    allowNull: false,
+    references: {
+      model: 'productos',
+      key: 'codigo'
+    }
+  },
+  tiene_stock: { type: DataTypes.BOOLEAN, allowNull: true, defaultValue: null },
+  observaciones: { type: DataTypes.TEXT, allowNull: true }
+}, {
+  tableName: 'relevamiento_stock_items',
+  timestamps: false
+});
+
+// Modelo de historial plano completo de control de stock:
+// id | nombre | sucursal | producto | si_o_no | otros | fecha (dd-mm-yyyy)
+const RegistroControlStock = sequelize.define('RegistroControlStock', {
+  id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+  nombre: { type: DataTypes.STRING(150), allowNull: false },
+  sucursal: { type: DataTypes.STRING(150), allowNull: false },
+  id_sucursal: { type: DataTypes.INTEGER, allowNull: true },
+  producto: { type: DataTypes.STRING(255), allowNull: false },
+  codigo_producto: { type: DataTypes.STRING(50), allowNull: true },
+  si_o_no: { type: DataTypes.STRING(10), allowNull: true, defaultValue: '' }, // 'Si', 'No' o ''
+  otros: { type: DataTypes.TEXT, allowNull: true },
+  fecha: { type: DataTypes.STRING(15), allowNull: false }, // dd-mm-yyyy
+  created_at: { type: DataTypes.DATE, defaultValue: DataTypes.NOW }
+}, {
+  tableName: 'registros_control_stock',
+  timestamps: false,
+  indexes: [
+    { fields: ['id_sucursal'] },
+    { fields: ['fecha'] },
+    { fields: ['created_at'] }
+  ]
+});
+
+// Relaciones RelevamientoStock y RelevamientoStockItem
+Sucursal.hasMany(RelevamientoStock, { foreignKey: 'id_sucursal', as: 'RelevamientosStock', onDelete: 'CASCADE' });
+RelevamientoStock.belongsTo(Sucursal, { foreignKey: 'id_sucursal', as: 'Sucursal' });
+
+RelevamientoStock.hasMany(RelevamientoStockItem, { foreignKey: 'id_relevamiento', as: 'items', onDelete: 'CASCADE' });
+RelevamientoStockItem.belongsTo(RelevamientoStock, { foreignKey: 'id_relevamiento', as: 'relevamiento' });
+
+Producto.hasMany(RelevamientoStockItem, { foreignKey: 'codigo_producto', as: 'RelevamientoItems' });
+RelevamientoStockItem.belongsTo(Producto, { foreignKey: 'codigo_producto', as: 'producto' });
 
 // Garantizar migración segura de columnas y tablas
 (async () => {
@@ -1264,6 +1285,52 @@ const Registro = sequelize.define('Registro', {
       } catch (e) {
         console.error('[Migration] Error al verificar tabla "log_armado_pedidos":', e);
       }
+      try {
+        await ProximoIngreso.sync();
+        console.log('[Migration] Tabla "proximos_ingresos" verificada / sincronizada.');
+      } catch (e) {
+        console.error('[Migration] Error al verificar tabla "proximos_ingresos":', e);
+      }
+      try {
+        await Notificacion.sync();
+        const notifTableDef = await queryInterface.describeTable('notificaciones').catch(() => null);
+        if (notifTableDef && !notifTableDef.rol) {
+          await queryInterface.addColumn('notificaciones', 'rol', {
+            type: DataTypes.STRING(50),
+            allowNull: true,
+            defaultValue: null
+          });
+          console.log('[Migration] Columna "rol" agregada a "notificaciones".');
+        }
+        console.log('[Migration] Tabla "notificaciones" verificada / sincronizada.');
+      } catch (e) {
+        console.error('[Migration] Error al verificar tabla "notificaciones":', e);
+      }
+      try {
+        await WmsIngresoRegistro.sync();
+        console.log('[Migration] Tabla "wms_ingresos_registrados" verificada / sincronizada.');
+      } catch (e) {
+        console.error('[Migration] Error al verificar tabla "wms_ingresos_registrados":', e);
+      }
+      try {
+        await RelevamientoStock.sync();
+        await RelevamientoStockItem.sync();
+        await RegistroControlStock.sync();
+        try {
+          await queryInterface.changeColumn('relevamiento_stock_items', 'observaciones', {
+            type: DataTypes.TEXT,
+            allowNull: true
+          });
+          await queryInterface.changeColumn('relevamiento_stock_items', 'tiene_stock', {
+            type: DataTypes.BOOLEAN,
+            allowNull: true,
+            defaultValue: null
+          });
+        } catch (colErr) {}
+        console.log('[Migration] Tablas "relevamientos_stock", "relevamiento_stock_items" y "registros_control_stock" verificadas / sincronizadas.');
+      } catch (e) {
+        console.error('[Migration] Error al verificar tablas "relevamientos_stock":', e);
+      }
     } catch (e) {
       console.error('[Migration] Error al verificar columnas WMS en pedidos:', e);
     }
@@ -1277,7 +1344,6 @@ module.exports = {
   Producto,
   Sucursal,
   Proveedor,
-  IngresoRecorte,
   Proceso,
   Fraccionado,
   Pedido,
@@ -1286,8 +1352,6 @@ module.exports = {
   ProductoVencimiento,
   IngresoProveedor,
   MovimientoStock,
-  IngresoSucursal,
-  IngresosSucursal: IngresoSucursal,
   Usuario,
   Ubicacion,
   ProductoStock,
@@ -1298,9 +1362,15 @@ module.exports = {
   SucursalProductoPermiso,
   SucursalProductoStockObjetivo,
   RolPermiso,
-  OrdenCompra,
-  OrdenCompraItem,
-  Registro
+  Registro,
+  ProximoIngreso,
+  Notificacion,
+  Notificaciones: Notificacion,
+  WmsIngresoRegistro,
+  RelevamientoStock,
+  RelevamientoStockItem,
+  RegistroControlStock
 };
+
 
 

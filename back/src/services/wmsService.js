@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const axios = require('axios');
 const XLSX = require('xlsx');
-const { Producto, ProductoStock, MovimientoStock, sequelize } = require('../models');
+const { Producto, ProductoStock, MovimientoStock, Notificacion, WmsIngresoRegistro, sequelize } = require('../models');
 
 const CONFIG_FILE_PATH = path.join(__dirname, '../config/wms_config.json');
 
@@ -399,7 +399,7 @@ const ensureValidWmsSession = async (opts = {}) => {
   let isValid = false;
   if (!opts.forceRefresh) {
     try {
-      const verifyRes = await axios.get(`${host}/index.php`, {
+      const verifyRes = await axios.get(`${host}/home.php`, {
         headers: {
           'Cookie': `PHPSESSID=${sessionId}`,
           'User-Agent': 'Mozilla/5.0'
@@ -482,32 +482,20 @@ const obtenerProductosWMS = async (opts = {}) => {
     custom5: ''
   };
 
-  // 1. Método A: Invocar block_reporte_stock.php para inicializar reporte en la sesión PHP
-  const reportUrl = `${host}/block_reporte_stock.php`;
+  // 1. Método Principal: Invocación directa optimizada a view_Reporte_StockXUbicacion
   try {
-    const initParams = new URLSearchParams(defaultParams);
-    logWmsRequest('BLOCK_REPORTE_STOCK_INIT', reportUrl, 'POST', reportHeaders, initParams);
-    const initRes = await axios.post(reportUrl, initParams, { headers: reportHeaders, timeout: 5000, validateStatus: () => true });
-    logWmsResponse('BLOCK_REPORTE_STOCK_INIT', initRes.status, typeof initRes.data === 'string' ? initRes.data.substring(0, 500) : initRes.data);
-  } catch (initErr) {
-    console.warn('[wmsService] Advertencia al llamar block_reporte_stock.php:', initErr.message);
-  }
-
-  // 2. Método B: Invocación directa a proc_paginado_query.php con la consulta SQL exacta de BlockWMS
-  try {
-    const rawSql = `SELECT dbo.func_Entidades_GetCodigoEntidades(lg.id_entidades_sites) AS site, p.id_productos as ID, p.codigo_productos, pp.codigo_ean, p.descri as producto, pre.descri + '' x '' + dbo.func_FormatCantidad(pp.unidades,pre.decimales) as presentacion, lg.id_layout_grupos, ISNULL(lgt.codigo_layout_grupos_tipos,''NA'') as codigo_layout_grupos_tipos, ISNULL(lg.alias + ''>'' + lg.codigo_layout_grupos , lg.codigo_layout_grupos) AS ubicacion, i.cantidad_inventario, i.cantidad_fisica, CONVERT(VARCHAR(12),i.fecha_ult_mod,103) + '' '' + CONVERT(VARCHAR(8),i.fecha_ult_mod,108) as fecha_ult_mod, CONVERT(VARCHAR(12),i.fecha_ingreso,103) + '' '' + CONVERT(VARCHAR(8),i.fecha_ingreso,108) as fecha_ingreso, i.fecha_inventario, case i.lote when ''0'' then null else i.lote end as lote, case i.serie when ''0'' then null else i.serie end as serie, case i.fecha_vencimiento when ''19000101'' then null else CONVERT(VARCHAR(12),i.fecha_vencimiento,103) end as fecha_vencimiento, ISNULL(''P: '' + cp.codigo_contenedores,'''') + isnull('' C:'' + c.codigo_contenedores,''s/c'') as contenedor, pe.codigo_productos_estados, pre.decimales AS presicion_decimal, pp.custom1 as custom1,pp.custom2 as custom2,pp.custom3 as custom3,pp.custom4 as custom4,pp.custom5 as custom5, isnull(p.precio_costo,0.0) as valor, (isnull(p.precio_costo,0.0) * i.cantidad_fisica) as valor_total, (pp.alto * pp.ancho * pp.profundidad) * i.cantidad_fisica as volumen FROM inventario i join layout_grupos lg on lg.id_layout_grupos = i.id_layout_grupos join productos_presentaciones pp on pp.id_productos_presentaciones = i.id_productos_presentaciones join productos p on p.id_productos = pp.id_productos LEFT JOIN layout_grupos_tipos lgt on lgt.id_layout_grupos_tipos = lg.id_layout_grupos_tipos left join contenedores c on c.id_contenedores = i.id_contenedores LEFT JOIN Contenedores cp ON cp.id_contenedores=c.id_contenedores_parent left join presentaciones pre on pp.id_presentaciones = pre.id_presentaciones left join Productos_Estados pe on pe.id_productos_estados = i.id_productos_estados left join Productos_Grupos PG1 on PG1.id_productos_grupos = P.id_productos_grupos left join Productos_Grupos PG2 on PG2.id_productos_grupos = PG1.id_productos_grupos_parent left join Productos_Grupos PG3 on PG3.id_productos_grupos = PG2.id_productos_grupos_parent left join Productos_Grupos PG4 on PG4.id_productos_grupos = PG3.id_productos_grupos_parent WHERE 1=1 and (lg.id_entidades_sites = ${siteId} or ${siteId} = 0) ORDER by site, lg.id_layout_grupos, presentacion`;
+    const siteIdNum = parseInt(siteId, 10) || 194326;
+    const rawSql = `SELECT id_entidades_sites, site, codigo_productos, producto, cantidad_fisica, codigo_ean, ubicacion, lote FROM view_Reporte_StockXUbicacion WHERE id_entidades_sites = ${siteIdNum}`;
 
     const queryParams = new URLSearchParams({
-      draw: '1',
       start: '0',
       length: '5000',
-      query: rawSql,
-      entorno: 'sys_block_DEPOT'
+      query: rawSql
     });
 
-    logWmsRequest('PROC_PAGINADO_QUERY', `${host}/proc_paginado_query.php`, 'POST', reportHeaders, queryParams);
-    const dtRes = await axios.post(`${host}/proc_paginado_query.php`, queryParams, { headers: reportHeaders, timeout: 10000, validateStatus: () => true });
-    logWmsResponse('PROC_PAGINADO_QUERY', dtRes.status, typeof dtRes.data === 'string' ? dtRes.data.substring(0, 500) : (Array.isArray(dtRes.data) ? `Array[${dtRes.data.length}]` : dtRes.data));
+    logWmsRequest('VIEW_STOCK_UBICACION', `${host}/proc_paginado_query.php`, 'POST', reportHeaders, queryParams);
+    const dtRes = await axios.post(`${host}/proc_paginado_query.php`, queryParams, { headers: reportHeaders, timeout: 20000, validateStatus: () => true });
+    logWmsResponse('VIEW_STOCK_UBICACION', dtRes.status, typeof dtRes.data === 'string' ? dtRes.data.substring(0, 500) : (Array.isArray(dtRes.data) ? `Array[${dtRes.data.length}]` : dtRes.data));
 
     let dtData = dtRes.data;
     if (typeof dtData === 'string') {
@@ -519,27 +507,36 @@ const obtenerProductosWMS = async (opts = {}) => {
       const localProds = await Producto.findAll();
       const localCodigosSet = new Set(localProds.map(p => String(p.codigo).trim()));
 
-      const productosFormatted = rows.map(row => {
+      const productosMap = new Map();
+      for (const row of rows) {
         const cod = extractCodigoValue(row);
-        const idPres = String(row.ID || row.id_productos_presentaciones || cod).trim();
-        const stockVal = extractStockValue(row);
-        const eanVal = String(row.codigo_ean || row.ean || row.codigo_barras || '').trim();
-        return {
-          id_productos_presentaciones: idPres,
-          codigo: cod || idPres,
-          nombre: extractNombreValue(row),
-          stockFisico: stockVal,
-          stock: stockVal,
-          ubicacion: row.ubicacion || '',
-          lote: row.lote || '',
-          ean: eanVal,
-          existeEnBd: localCodigosSet.has(cod),
-          activo: true
-        };
-      }).filter(p => p.codigo);
+        if (!cod) continue;
+        const cant = extractStockValue(row);
+        if (!productosMap.has(cod)) {
+          productosMap.set(cod, {
+            id_productos_presentaciones: String(row.ID || row.id_productos_presentaciones || cod).trim(),
+            codigo: cod,
+            nombre: extractNombreValue(row),
+            stockFisico: 0,
+            stock: 0,
+            ubicacion: String(row.ubicacion || '').trim(),
+            lote: String(row.lote || '').trim(),
+            ean: String(row.codigo_ean || row.ean || row.codigo_barras || '').trim(),
+            existeEnBd: localCodigosSet.has(cod),
+            activo: true
+          });
+        }
+        const item = productosMap.get(cod);
+        item.stockFisico = parseFloat((item.stockFisico + cant).toFixed(3));
+        item.stock = item.stockFisico;
+        if (!item.ean && row.codigo_ean) item.ean = String(row.codigo_ean).trim();
+        if (!item.ubicacion && row.ubicacion) item.ubicacion = String(row.ubicacion).trim();
+        if (!item.lote && row.lote) item.lote = String(row.lote).trim();
+      }
 
+      const productosFormatted = Array.from(productosMap.values()).filter(p => p.stockFisico > 0);
       if (productosFormatted.length > 0) {
-        console.log(`[wmsService] ${productosFormatted.length} productos obtenidos vía proc_paginado_query.php con stock real.`);
+        console.log(`[wmsService] ${productosFormatted.length} productos procesados correctamente desde view_Reporte_StockXUbicacion.`);
         return {
           totalItems: productosFormatted.length,
           excelFileUrl: null,
@@ -548,11 +545,20 @@ const obtenerProductosWMS = async (opts = {}) => {
         };
       }
     }
-  } catch (eDt) {
-    console.warn('[wmsService] Fallback de proc_paginado_query.php:', eDt.message);
+  } catch (errView) {
+    console.warn('[wmsService] Fallback de view_Reporte_StockXUbicacion:', errView.message);
   }
 
-  // 3. Método C: Invocar excel_export.php recibiendo buffer binario o enlace HTML
+  // 2. Método Secundario: Invocación a block_reporte_stock.php y exportación Excel
+  const reportUrl = `${host}/block_reporte_stock.php`;
+  try {
+    const initParams = new URLSearchParams(defaultParams);
+    logWmsRequest('BLOCK_REPORTE_STOCK_INIT', reportUrl, 'POST', reportHeaders, initParams);
+    await axios.post(reportUrl, initParams, { headers: reportHeaders, timeout: 5000, validateStatus: () => true });
+  } catch (initErr) {
+    console.warn('[wmsService] Advertencia al llamar block_reporte_stock.php:', initErr.message);
+  }
+
   const exportUrl = `${host}/excel_export.php`;
   try {
     const expParams = new URLSearchParams(defaultParams);
@@ -564,15 +570,12 @@ const obtenerProductosWMS = async (opts = {}) => {
       validateStatus: () => true,
       headers: reportHeaders
     });
-    logWmsResponse('EXCEL_EXPORT', expRes.status, `ArrayBuffer ${expRes.data ? expRes.data.byteLength : 0} bytes`);
 
     const buffer = Buffer.from(expRes.data || []);
-    // Comprobar si la respuesta es directamente un archivo Excel (.xlsx empieza con cabecera ZIP 'PK' 0x50 0x4B)
     const isZipXlsx = buffer.length > 4 && buffer[0] === 0x50 && buffer[1] === 0x4b;
 
     let items = [];
     if (isZipXlsx) {
-      console.log('[wmsService] excel_export.php retornó archivo .xlsx binario directamente. Parseando...');
       const workbook = XLSX.read(buffer, { type: 'buffer' });
       const firstSheetName = workbook.SheetNames[0];
       items = XLSX.utils.sheet_to_json(workbook.Sheets[firstSheetName]);
@@ -583,7 +586,6 @@ const obtenerProductosWMS = async (opts = {}) => {
         let relativePath = match[1].replace(/\\/g, '/');
         if (!relativePath.startsWith('/')) relativePath = '/' + relativePath;
         const excelFileUrl = `${host}${relativePath}`;
-        console.log(`[wmsService] Descargando Excel desde enlace: ${excelFileUrl}`);
         const excelRes = await axios.get(excelFileUrl, { responseType: 'arraybuffer', timeout: 15000, headers: reportHeaders });
         const workbook = XLSX.read(Buffer.from(excelRes.data), { type: 'buffer' });
         items = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]]);
@@ -610,37 +612,25 @@ const obtenerProductosWMS = async (opts = {}) => {
           existeEnBd: localCodigosSet.has(cod),
           activo: true
         };
-      }).filter(p => p.codigo);
+      }).filter(p => p.codigo && p.stockFisico > 0);
 
-      console.log(`[wmsService] ${productosFormatted.length} productos procesados correctamente desde Excel WMS.`);
-      return {
-        totalItems: productosFormatted.length,
-        excelFileUrl: exportUrl,
-        items: productosFormatted,
-        productos: productosFormatted
-      };
+      if (productosFormatted.length > 0) {
+        console.log(`[wmsService] ${productosFormatted.length} productos procesados correctamente desde Excel WMS.`);
+        return {
+          totalItems: productosFormatted.length,
+          excelFileUrl: exportUrl,
+          items: productosFormatted,
+          productos: productosFormatted
+        };
+      }
     }
   } catch (expErr) {
     console.warn('[wmsService] Error/Timeout en excel_export.php:', expErr.message);
   }
 
-  // Fallback final: Si BlockWMS no retornó registros por ningún canal, notificar o retornar catálogo local
-  console.warn('[wmsService] BlockWMS no devolvió registros de stock. Cargando catálogo desde base de datos local...');
-  const localProds = await Producto.findAll();
-  const productosMap = localProds.map(p => ({
-    codigo: p.codigo || p.id,
-    nombre: p.nombre || p.descripcion || `Producto ${p.id}`,
-    stockFisico: p.stock_fisico !== undefined ? p.stock_fisico : (p.stock || 0),
-    stock: p.stock || 0,
-    activo: p.activo !== false
-  }));
-
-  return {
-    totalItems: productosMap.length,
-    excelFileUrl: null,
-    items: productosMap,
-    productos: productosMap
-  };
+  // Si BlockWMS no retornó registros reales por ningún canal, NUNCA poner en cero la base local
+  console.error('[wmsService] BlockWMS no devolvió registros de stock o la conexión falló.');
+  throw new Error('BlockWMS no devolvió existencias de stock o no respondió a tiempo. Sincronización cancelada por seguridad para preservar el inventario.');
 };
 
 /**
@@ -654,6 +644,10 @@ const obtenerProductosWMS = async (opts = {}) => {
 const sincronizarStock = async (id_ubicacion = 1, usuarioEjecutor = 'Sistema WMS', opts = {}) => {
   const { productos, items } = await obtenerProductosWMS(opts);
   const prodsList = (productos && productos.length > 0) ? productos : items;
+
+  if (!prodsList || prodsList.length === 0) {
+    throw new Error('No se recibieron productos desde BlockWMS. Sincronización cancelada por seguridad.');
+  }
 
   const productosLocales = await Producto.findAll();
   const localMapByCodigo = {};
@@ -990,13 +984,17 @@ const parseExactProductIds = (html, codigoBuscado) => {
 const ejecutarAjusteCompletoWMS = async ({
   codigoProducto,
   cantidad,
-  operador = 'suma', // 'suma' | 'resta' | 'reemplaza'
+  operador = 'resta', // 'suma' | 'resta' | 'reemplaza'
   idMotivo = '54', // '54' = Diferencia Stock
   observaciones = 'Ajuste desde App CDF',
   ubicacion = '26-ST-00-00-00-00',
   lote = '',
   serie = '',
-  fechaVencimiento = ''
+  fechaVencimiento = '',
+  soloBorrador = true,
+  sessionId,
+  siteId,
+  host
 }) => {
   return ejecutarAjusteMultipleWMS({
     items: [{
@@ -1009,7 +1007,11 @@ const ejecutarAjusteCompletoWMS = async ({
       serie,
       fechaVencimiento
     }],
-    observaciones
+    observaciones,
+    soloBorrador,
+    sessionId,
+    siteId,
+    host
   });
 };
 
@@ -3050,6 +3052,91 @@ const compararVariabilidadProductosWMS = async (opts = {}) => {
   };
 };
 
+/**
+ * Verifica si han ingresado nuevas órdenes de ingreso pendientes a Block WMS.
+ * En la primera ejecución registra las existentes como baseline.
+ * En las siguientes ejecuciones, si detecta órdenes nuevas, las registra y dispara una Notificacion.
+ */
+const verificarNuevosIngresosBlock = async (opts = {}) => {
+  try {
+    const resIngresos = await obtenerOrdenesIngresoPendientesWMS({}, opts);
+    if (!resIngresos || !resIngresos.ordenes || !Array.isArray(resIngresos.ordenes)) {
+      return { ok: false, error: 'No se pudieron consultar órdenes de ingreso de Block' };
+    }
+
+    const countExistentes = await WmsIngresoRegistro.count();
+
+    // 1. Si es la primera vez que corre, inicializar con las órdenes actuales como base para no generar ráfaga de alertas
+    if (countExistentes === 0) {
+      for (const o of resIngresos.ordenes) {
+        if (!o.ordenWms || o.ordenWms === '-') continue;
+        await WmsIngresoRegistro.findOrCreate({
+          where: { orden_wms: o.ordenWms },
+          defaults: {
+            orden_wms: o.ordenWms,
+            id_ordenes: o.idOrdenes || null,
+            proveedor: o.proveedor || 'Sin Proveedor',
+            fecha_alta: o.fechaAlta || null,
+            fecha_programada: o.fechaProgramada || null,
+            notificado: false
+          }
+        });
+      }
+      console.log(`[wmsService] Baseline de ingresos Block inicializado con ${resIngresos.ordenes.length} órdenes.`);
+      return { ok: true, baseline: true, total: resIngresos.ordenes.length, nuevas: 0 };
+    }
+
+    // 2. Si ya hay registros previos, detectar únicamente las que no existan
+    let nuevasCount = 0;
+    const ordenesNuevas = [];
+
+    for (const o of resIngresos.ordenes) {
+      if (!o.ordenWms || o.ordenWms === '-') continue;
+
+      const [reg, created] = await WmsIngresoRegistro.findOrCreate({
+        where: { orden_wms: o.ordenWms },
+        defaults: {
+          orden_wms: o.ordenWms,
+          id_ordenes: o.idOrdenes || null,
+          proveedor: o.proveedor || 'Sin Proveedor',
+          fecha_alta: o.fechaAlta || null,
+          fecha_programada: o.fechaProgramada || null,
+          notificado: true
+        }
+      });
+
+      if (created) {
+        nuevasCount++;
+        ordenesNuevas.push(o);
+
+        // Disparar Notificacion en el sistema
+        try {
+          const provStr = o.proveedor && o.proveedor !== '-' ? ` de "${o.proveedor}"` : '';
+          const kilosStr = o.totalPendiente ? ` (${parseFloat(o.totalPendiente).toFixed(1)} kg pendientes)` : '';
+          await Notificacion.create({
+            mensaje: `Nuevo ingreso pendiente en Block WMS: Orden ${o.ordenWms}${provStr}${kilosStr}.`,
+            rol: null,
+            tipo: 'warning',
+            origen: 'block_wms',
+            id_ubicacion: 1
+          });
+        } catch (notifErr) {
+          console.error('[wmsService] Error al crear notificación de nuevo ingreso Block:', notifErr.message);
+        }
+      }
+    }
+
+    if (nuevasCount > 0) {
+      console.log(`[wmsService] Se detectaron y notificaron ${nuevasCount} nuevas órdenes de ingreso en Block.`);
+    }
+
+    return { ok: true, totalPendientes: resIngresos.ordenes.length, nuevas: nuevasCount, ordenesNuevas };
+  } catch (error) {
+    console.error('[wmsService] Error en verificarNuevosIngresosBlock:', error.message);
+    return { ok: false, error: error.message };
+  }
+};
+
 module.exports = {
   cargarConfiguracion,
   guardarConfiguracion,
@@ -3064,6 +3151,7 @@ module.exports = {
   obtenerStockMatrizSucursalesWMS,
   obtenerOrdenesIngresoWMS,
   obtenerOrdenesIngresoPendientesWMS,
+  verificarNuevosIngresosBlock,
   procesarRecepcionOrdenWMS,
   obtenerOrdenesEgresoWMS,
   obtenerPdfOrdenWMS,

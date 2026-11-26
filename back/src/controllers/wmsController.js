@@ -146,41 +146,151 @@ const getMotivos = async (req, res, next) => {
 };
 
 /**
- * Ejecutar un ajuste de stock en BlockWMS desde la app
+ * Helper para obtener nombre legible del motivo de ajuste
+ */
+const getNombreMotivo = (idMotivo) => {
+  const motivos = {
+    '55': 'Decomiso',
+    '49': 'Baja para picadas',
+    '28': 'Elaboración del Sector',
+    '57': 'Baja para envasado al vacío',
+    '54': 'Diferencia Stock',
+    '24': 'Ajuste de Maquila',
+    '25': 'Merma-Pérdida',
+    '27': 'Baja por consumo',
+    '53': 'Baja Merc p/Produccion Interna',
+    '63': 'Alta p/Produccion Interna',
+    '58': 'Faltante de Proveedores'
+  };
+  return motivos[String(idMotivo)] || `Motivo #${idMotivo}`;
+};
+
+/**
+ * Ejecutar un ajuste de stock en BlockWMS desde la app (por defecto en BORRADOR)
  */
 const ejecutarAjuste = async (req, res, next) => {
   try {
-    const { codigoProducto, cantidad, operador, idMotivo, observaciones, ubicacion, lote, serie, fechaVencimiento, soloBorrador } = req.body;
+    const { 
+      codigoProducto, 
+      cantidad, 
+      operador = 'resta', 
+      idMotivo = '55', 
+      observaciones = '', 
+      ubicacion, 
+      lote, 
+      serie, 
+      fechaVencimiento, 
+      soloBorrador = true,
+      items: rawItems
+    } = req.body;
+    
     const creds = extractWmsCredentials(req);
+    const usuario = req.user?.nombre || req.user?.usuario || req.body?.usuario || 'Sistema';
 
-    if (!codigoProducto || cantidad === undefined) {
-      return res.status(400).json({ ok: false, error: 'Debe especificar el código de producto y la cantidad.' });
+    // Construir lista de renglones a procesar
+    let itemsAjuste = [];
+    if (rawItems && Array.isArray(rawItems) && rawItems.length > 0) {
+      itemsAjuste = rawItems.map(it => ({
+        codigoProducto: String(it.codigoProducto || it.codigo || '').trim(),
+        cantidad: parseFloat(it.cantidad) || 0,
+        operador: it.operador || 'resta',
+        idMotivo: String(it.idMotivo || idMotivo || '55'),
+        ubicacion: it.ubicacion || ubicacion,
+        lote: it.lote || '',
+        serie: it.serie || '',
+        fechaVencimiento: it.fechaVencimiento || ''
+      })).filter(it => it.codigoProducto && it.cantidad > 0);
+    } else if (codigoProducto && cantidad !== undefined && parseFloat(cantidad) > 0) {
+      itemsAjuste = [{
+        codigoProducto: String(codigoProducto).trim(),
+        cantidad: parseFloat(cantidad),
+        operador: operador || 'resta',
+        idMotivo: String(idMotivo || '55'),
+        ubicacion,
+        lote,
+        serie,
+        fechaVencimiento
+      }];
     }
 
-    const result = await wmsService.ejecutarAjusteCompletoWMS({
-      codigoProducto,
-      cantidad,
-      operador,
-      idMotivo,
-      observaciones,
-      ubicacion,
-      lote,
-      serie,
-      fechaVencimiento,
-      soloBorrador,
+    if (itemsAjuste.length === 0) {
+      return res.status(400).json({ 
+        ok: false, 
+        error: 'Debe especificar al menos un ítem válido con código y cantidad mayor a 0.' 
+      });
+    }
+
+    const obsTexto = observaciones ? `Ajuste App CDF: ${observaciones}` : `Ajuste App CDF (${getNombreMotivo(itemsAjuste[0]?.idMotivo)})`;
+
+    // Ejecutar en BlockWMS siempre en modo borrador
+    const result = await wmsService.ejecutarAjusteMultipleWMS({
+      items: itemsAjuste,
+      observaciones: obsTexto,
+      soloBorrador: true, // Forzar borrador
       ...creds
     });
 
+    const idOrdenWms = result?.idOrdenes || '0';
+
+    // Registrar en MovimientoStock local como auditoría
+    try {
+      const { MovimientoStock } = require('../models');
+      if (MovimientoStock) {
+        for (const item of itemsAjuste) {
+          const motivoStr = getNombreMotivo(item.idMotivo);
+          await MovimientoStock.create({
+            codigo_producto: item.codigoProducto,
+            tipo_movimiento: 'AJUSTE_DIRECTO',
+            referencia_id: parseInt(idOrdenWms, 10) || null,
+            concepto: `Ajuste Directo Block #${idOrdenWms} [BORRADOR]: ${motivoStr} (${item.operador === 'resta' ? '-' : '+'}${item.cantidad} kg)${observaciones ? ' - ' + observaciones : ''}`,
+            kilos_calculado: item.cantidad,
+            usuario,
+            fecha: new Date()
+          });
+        }
+      }
+    } catch (logErr) {
+      console.warn('[wmsController] No se pudo guardar MovimientoStock local:', logErr.message);
+    }
+
     res.json({
       ok: true,
-      message: `Ajuste (${operador}) de ${cantidad} kg para producto '${codigoProducto}' procesado exitosamente en BlockWMS.`,
+      idOrdenes: idOrdenWms,
+      estado: 'Pendiente (Borrador)',
+      message: `Orden de ajuste #${idOrdenWms} generada en BlockWMS en estado BORRADOR con ${itemsAjuste.length} renglón(es).`,
       result
     });
   } catch (error) {
+    console.error('[wmsController] Error en ejecutarAjuste:', error.message);
     res.status(500).json({
       ok: false,
-      error: error.message
+      error: error.message || 'Error al procesar el ajuste en BlockWMS'
     });
+  }
+};
+
+/**
+ * Obtener últimos ajustes directos generados
+ */
+const getUltimosAjustesDirectos = async (req, res, next) => {
+  try {
+    const { MovimientoStock, Producto } = require('../models');
+    const movimientos = await MovimientoStock.findAll({
+      where: { tipo_movimiento: 'AJUSTE_DIRECTO' },
+      include: [
+        { 
+          model: Producto, 
+          as: 'Producto', 
+          attributes: ['codigo', 'nombre', 'unidad_medida'] 
+        }
+      ],
+      order: [['fecha', 'DESC']],
+      limit: 30
+    });
+    res.json({ ok: true, data: movimientos });
+  } catch (error) {
+    console.warn('[wmsController] Error al obtener últimos ajustes directos:', error.message);
+    res.json({ ok: false, data: [] });
   }
 };
 
@@ -729,6 +839,7 @@ module.exports = {
   syncStock,
   getMotivos,
   ejecutarAjuste,
+  getUltimosAjustesDirectos,
   guardarStockObjetivos,
   calcularStockObjetivoHistorico,
   generarPedidoReposicion
