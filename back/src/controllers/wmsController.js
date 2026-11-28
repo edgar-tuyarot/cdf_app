@@ -524,23 +524,39 @@ const impactarRecortesOrden = async (req, res) => {
       const loteCode = item.loteVencimiento ? String(item.loteVencimiento).trim() : null;
 
       if (vencimientoFecha && vencimientoFecha !== '-') {
-        const [vencObj, vencCreated] = await ProductoVencimiento.findOrCreate({
-          where: {
+        const pxp = parseFloat(productoExistente.peso_pieza) || 0;
+        const valPiezas = (pxp > 0 && pesoRecibido >= pxp) ? Math.round(pesoRecibido / pxp) : (pesoRecibido > 0 ? 1 : 0);
+        const cleanOrden = String(orden || '').trim();
+
+        let vencObj = null;
+        if (cleanOrden && cleanOrden !== 'S/N') {
+          vencObj = await ProductoVencimiento.findOne({
+            where: {
+              codigo_producto: codigo,
+              orden_wms: cleanOrden,
+              id_ubicacion
+            },
+            transaction
+          });
+        }
+
+        if (vencObj) {
+          await vencObj.update({
+            vencimiento: vencimientoFecha,
+            lote: loteCode,
+            peso: pesoRecibido,
+            piezas: valPiezas
+          }, { transaction });
+        } else {
+          await ProductoVencimiento.create({
             codigo_producto: codigo,
             vencimiento: vencimientoFecha,
+            lote: loteCode,
+            orden_wms: cleanOrden || null,
+            piezas: valPiezas,
+            peso: pesoRecibido,
             id_ubicacion
-          },
-          defaults: {
-            piezas: 0,
-            peso: pesoRecibido
-          },
-          transaction
-        });
-
-        if (!vencCreated) {
-          const pesoVencActual = parseFloat(vencObj.peso || 0);
-          const nuevoPesoVenc = parseFloat((pesoVencActual + pesoRecibido).toFixed(3));
-          await vencObj.update({ peso: nuevoPesoVenc }, { transaction });
+          }, { transaction });
         }
       }
 
@@ -708,24 +724,42 @@ const registrarVencimientosOrden = async (req, res) => {
         }, { transaction });
       }
 
-      // Buscar o crear registro de vencimiento en BBDD local
-      const [vencObj, vencCreated] = await ProductoVencimiento.findOrCreate({
-        where: {
+      const pxp = parseFloat(productoExistente.peso_pieza) || 0;
+      const valPiezas = (pxp > 0 && pesoRecibido >= pxp) ? Math.round(pesoRecibido / pxp) : (pesoRecibido > 0 ? 1 : 0);
+      const cleanOrden = String(orden || '').trim();
+
+      // Buscar si ya existía un registro de vencimiento previo para esta misma orden y producto
+      let vencObj = null;
+      if (cleanOrden && cleanOrden !== 'S/N') {
+        vencObj = await ProductoVencimiento.findOne({
+          where: {
+            codigo_producto: codigo,
+            orden_wms: cleanOrden,
+            id_ubicacion
+          },
+          transaction
+        });
+      }
+
+      if (vencObj) {
+        // Actualizar el lote correspondiente a esta orden específica
+        await vencObj.update({
+          vencimiento: vencimientoFecha,
+          lote: loteCode,
+          peso: pesoRecibido,
+          piezas: valPiezas
+        }, { transaction });
+      } else {
+        // Crear un nuevo lote asociado a esta orden, preservando todos los demás lotes existentes del producto
+        await ProductoVencimiento.create({
           codigo_producto: codigo,
           vencimiento: vencimientoFecha,
+          lote: loteCode,
+          orden_wms: cleanOrden || null,
+          piezas: valPiezas,
+          peso: pesoRecibido,
           id_ubicacion
-        },
-        defaults: {
-          piezas: 0,
-          peso: pesoRecibido
-        },
-        transaction
-      });
-
-      if (!vencCreated) {
-        const pesoVencActual = parseFloat(vencObj.peso || 0);
-        const nuevoPesoVenc = parseFloat((pesoVencActual + pesoRecibido).toFixed(3));
-        await vencObj.update({ peso: nuevoPesoVenc }, { transaction });
+        }, { transaction });
       }
 
       // Crear registro de movimiento de stock para auditoría
@@ -806,6 +840,48 @@ const calcularStockObjetivoHistorico = async (req, res, next) => {
   }
 };
 
+/**
+ * Obtiene los vencimientos y lotes guardados previamente para una orden de ingreso específica
+ */
+const obtenerVencimientosOrden = async (req, res) => {
+  try {
+    const orden = String(req.query.orden || req.params.orden || '').trim();
+    if (!orden) {
+      return res.status(400).json({ ok: false, error: 'Debe especificar el número de orden.' });
+    }
+
+    const { Ubicacion, ProductoVencimiento } = require('../models');
+    let id_ubicacion = req.ubicacionId;
+    if (!id_ubicacion) {
+      const ub = await Ubicacion.findOne();
+      id_ubicacion = ub ? ub.id : 1;
+    }
+
+    const vencimientos = await ProductoVencimiento.findAll({
+      where: {
+        orden_wms: orden,
+        id_ubicacion
+      }
+    });
+
+    const map = {};
+    vencimientos.forEach(v => {
+      map[v.codigo_producto] = {
+        id: v.id,
+        vencimiento: v.vencimiento,
+        lote: v.lote,
+        peso: parseFloat(v.peso) || 0,
+        piezas: v.piezas || 0
+      };
+    });
+
+    return res.json({ ok: true, orden, vencimientos: map });
+  } catch (error) {
+    console.error('Error al obtener vencimientos de la orden:', error);
+    return res.status(500).json({ ok: false, error: error.message });
+  }
+};
+
 const generarPedidoReposicion = async (req, res, next) => {
   try {
     const payload = req.body || {};
@@ -835,6 +911,7 @@ module.exports = {
   getOrdenesEgreso,
   impactarRecortesOrden,
   registrarVencimientosOrden,
+  obtenerVencimientosOrden,
   obtenerPdfOrdenWMS,
   getTablas,
   ejecutarConsultaSql,

@@ -84,7 +84,17 @@
               style="cursor: pointer;"
             >
               <td><strong>{{ v.codigo_producto }}</strong></td>
-              <td>{{ v.producto?.nombre || 'Producto Desconocido' }}</td>
+              <td>
+                <div style="font-weight: 600;">{{ v.producto?.nombre || 'Producto Desconocido' }}</div>
+                <div v-if="v.lote || v.orden_wms" style="font-size: 0.72rem; color: var(--text-muted); display: flex; gap: 0.5rem; margin-top: 0.2rem; align-items: center;">
+                  <span v-if="v.lote" style="font-family: monospace; font-weight: 700; color: #0284c7; background: rgba(2, 132, 199, 0.1); padding: 0.1rem 0.35rem; border-radius: 3px;">
+                    Lote: {{ v.lote }}
+                  </span>
+                  <span v-if="v.orden_wms" style="font-family: monospace; color: var(--text-secondary);">
+                    Orden #{{ v.orden_wms }}
+                  </span>
+                </div>
+              </td>
               <td class="text-center" style="font-family: monospace; font-weight: bold;">
                 {{ formatDateDDMM(v.vencimiento) }}
               </td>

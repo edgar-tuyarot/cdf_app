@@ -51,6 +51,7 @@ router.post('/ordenes-egreso', wmsController.getOrdenesEgreso);
 // Sumar pesos de una orden al campo recorte de productos_stock en BBDD local
 router.post('/impactar-recortes', wmsController.impactarRecortesOrden);
 router.post('/registrar-vencimientos', wmsController.registrarVencimientosOrden);
+router.get('/orden-vencimientos', wmsController.obtenerVencimientosOrden);
 router.get('/pdf-orden-wms', wmsController.obtenerPdfOrdenWMS);
 
 // Metadatos de la BBDD BlockWMS (Tablas/Vistas) y consultas dinámicas

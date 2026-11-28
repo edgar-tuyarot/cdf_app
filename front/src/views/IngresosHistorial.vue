@@ -939,7 +939,7 @@ const aplicarVencimientoMasivo = () => {
   })
 }
 
-const verDetalleOrden = (orden) => {
+const verDetalleOrden = async (orden) => {
   selectedOrdenModal.value = orden
   recortesSuccessMsg.value = ''
   batchVencimientoFecha.value = ''
@@ -948,6 +948,25 @@ const verDetalleOrden = (orden) => {
       if (!i.vencimiento) i.vencimiento = ''
     })
     selectedItemIds.value = orden.items.map(i => i.id)
+
+    // Cargar vencimientos registrados previamente para esta orden
+    try {
+      const res = await fetch(`/api/wms/orden-vencimientos?orden=${encodeURIComponent(orden.orden)}`)
+      if (res.ok) {
+        const data = await res.json()
+        if (data.ok && data.vencimientos) {
+          orden.items.forEach(i => {
+            const prev = data.vencimientos[i.codigo]
+            if (prev) {
+              if (prev.vencimiento) i.vencimiento = prev.vencimiento
+              if (prev.lote) i.lote = prev.lote
+            }
+          })
+        }
+      }
+    } catch (err) {
+      console.warn('No se pudieron obtener vencimientos previos de la orden:', err)
+    }
   } else {
     selectedItemIds.value = []
   }
@@ -1020,6 +1039,7 @@ const impactarSeleccion = async (orden, destino) => {
     }
 
     orden.recortesImpactados = true
+    orden.recortesImpactados = true
     recortesSuccessMsg.value = data.mensaje
   } catch (err) {
     console.error('Error al sumar selección:', err)
@@ -1073,6 +1093,7 @@ const registrarVencimientos = async (orden) => {
       throw new Error(data.error || 'Error al guardar vencimientos en la base de datos.')
     }
 
+    orden.recortesImpactados = true
     recortesSuccessMsg.value = data.mensaje
   } catch (err) {
     console.error('Error al registrar vencimientos:', err)

@@ -350,6 +350,8 @@ const ProductoVencimiento = sequelize.define('ProductoVencimiento', {
     onDelete: 'CASCADE'
   },
   vencimiento: { type: DataTypes.DATEONLY, allowNull: false },
+  lote: { type: DataTypes.STRING(100), allowNull: true },
+  orden_wms: { type: DataTypes.STRING(100), allowNull: true },
   piezas: { type: DataTypes.INTEGER, defaultValue: 0 },
   peso: { type: DataTypes.DECIMAL(10, 3), defaultValue: 0 },
   id_ubicacion: {
@@ -1330,6 +1332,28 @@ RelevamientoStockItem.belongsTo(Producto, { foreignKey: 'codigo_producto', as: '
         console.log('[Migration] Tablas "relevamientos_stock", "relevamiento_stock_items" y "registros_control_stock" verificadas / sincronizadas.');
       } catch (e) {
         console.error('[Migration] Error al verificar tablas "relevamientos_stock":', e);
+      }
+
+      try {
+        const vencTableDef = await queryInterface.describeTable('producto_vencimientos').catch(() => null);
+        if (vencTableDef) {
+          if (!vencTableDef.lote) {
+            await queryInterface.addColumn('producto_vencimientos', 'lote', {
+              type: DataTypes.STRING(100),
+              allowNull: true
+            });
+            console.log('[Migration] Columna "lote" agregada a "producto_vencimientos".');
+          }
+          if (!vencTableDef.orden_wms) {
+            await queryInterface.addColumn('producto_vencimientos', 'orden_wms', {
+              type: DataTypes.STRING(100),
+              allowNull: true
+            });
+            console.log('[Migration] Columna "orden_wms" agregada a "producto_vencimientos".');
+          }
+        }
+      } catch (e) {
+        console.error('[Migration] Error al verificar columnas lote/orden_wms en producto_vencimientos:', e);
       }
     } catch (e) {
       console.error('[Migration] Error al verificar columnas WMS en pedidos:', e);

@@ -348,59 +348,70 @@ exports.actualizarProducto = async (req, res) => {
       delete otherFields.kilos_calculado;
     }
 
-    // Check if vencimientosList is provided
-    if (vencimientosList !== undefined) {
-      // Obtener piezas anteriores
-      const currentVencimientos = await ProductoVencimiento.findAll({
-        where: { codigo_producto: id, id_ubicacion },
-        transaction
-      });
-      const oldPiecesTotal = currentVencimientos.reduce((sum, v) => sum + (parseInt(v.piezas, 10) || 0), 0);
+    // Check if vencimientosList is provided with valid items to update
+    if (Array.isArray(vencimientosList) && vencimientosList.length > 0) {
+      const validIncoming = vencimientosList.filter(v => v.vencimiento && ((parseInt(v.piezas, 10) || 0) > 0 || parseFloat(v.peso) > 0));
 
-      // Delete existing vencimientos
-      await ProductoVencimiento.destroy({
-        where: { codigo_producto: id, id_ubicacion },
-        transaction
-      });
+      if (validIncoming.length > 0) {
+        // Obtener piezas y lotes anteriores
+        const currentVencimientos = await ProductoVencimiento.findAll({
+          where: { codigo_producto: id, id_ubicacion },
+          transaction
+        });
+        const oldPiecesTotal = currentVencimientos.reduce((sum, v) => sum + (parseInt(v.piezas, 10) || 0), 0);
 
-      // Filter and insert new vencimientos
-      let calculatedPieces = 0;
-      if (Array.isArray(vencimientosList) && vencimientosList.length > 0) {
+        // Eliminar ÚNICAMENTE lotes manuales que NO provengan de órdenes de ingreso WMS (preservar orden_wms)
+        await ProductoVencimiento.destroy({
+          where: {
+            codigo_producto: id,
+            id_ubicacion,
+            orden_wms: null
+          },
+          transaction
+        });
+
+        // Insertar lotes válidos que no colisionen con los de órdenes
+        let calculatedPieces = 0;
         const pesoXP = parseFloat(producto.peso_pieza) || 0;
-        const activeVencimientos = vencimientosList
-          .filter(v => v.vencimiento && ((parseInt(v.piezas, 10) || 0) > 0 || parseFloat(v.peso) > 0))
-          .map(v => {
-            const piezasCount = parseInt(v.piezas, 10) || 0;
-            calculatedPieces += piezasCount;
-            const pesoVal = parseFloat(v.peso) || (piezasCount * pesoXP);
-            return {
+        const toInsert = [];
+
+        for (const v of validIncoming) {
+          const piezasCount = parseInt(v.piezas, 10) || 0;
+          calculatedPieces += piezasCount;
+          const pesoVal = parseFloat(v.peso) || (piezasCount * pesoXP);
+
+          const alreadyHasDate = currentVencimientos.some(cv => cv.vencimiento === v.vencimiento && cv.orden_wms !== null);
+          if (!alreadyHasDate) {
+            toInsert.push({
               codigo_producto: id,
               vencimiento: v.vencimiento,
-              piezas: 0,
+              lote: v.lote || null,
+              piezas: piezasCount,
               peso: pesoVal,
               id_ubicacion
-            };
-          });
-
-        if (activeVencimientos.length > 0) {
-          await ProductoVencimiento.bulkCreate(activeVencimientos, { transaction });
+            });
+          }
         }
-      }
 
-      // Registrar movimiento de stock si hubo variación de piezas
-      const deltaPieces = calculatedPieces - oldPiecesTotal;
-      if (deltaPieces !== 0) {
-        await MovimientoStock.create({
-          codigo_producto: id,
-          id_ubicacion,
-          tipo_movimiento: 'AUDITORIA_PIEZAS',
-          concepto: `Modificación de lotes de vencimiento desde edición de producto (piezas aprox: ${oldPiecesTotal} -> ${calculatedPieces})`,
-          cantidad_piezas: 0,
-          stock: deltaPieces * (parseFloat(producto.peso_pieza) || 0),
-          kilos_calculado: deltaPieces * (parseFloat(producto.peso_pieza) || 0),
-          usuario: req.usuario?.nombre || 'Sistema',
-          fecha: new Date()
-        }, { transaction });
+        if (toInsert.length > 0) {
+          await ProductoVencimiento.bulkCreate(toInsert, { transaction });
+        }
+
+        // Registrar movimiento de stock si hubo variación de piezas
+        const deltaPieces = calculatedPieces - oldPiecesTotal;
+        if (deltaPieces !== 0) {
+          await MovimientoStock.create({
+            codigo_producto: id,
+            id_ubicacion,
+            tipo_movimiento: 'AUDITORIA_PIEZAS',
+            concepto: `Modificación de lotes de vencimiento desde edición de producto (piezas aprox: ${oldPiecesTotal} -> ${calculatedPieces})`,
+            cantidad_piezas: deltaPieces,
+            stock: deltaPieces * (parseFloat(producto.peso_pieza) || 0),
+            kilos_calculado: deltaPieces * (parseFloat(producto.peso_pieza) || 0),
+            usuario: req.usuario?.nombre || 'Sistema',
+            fecha: new Date()
+          }, { transaction });
+        }
       }
     }
 
