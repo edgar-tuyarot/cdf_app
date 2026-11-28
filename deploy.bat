@@ -16,49 +16,64 @@ if "%VM_PASS%"=="" (
 )
 echo.
 
-:: 1. Verificar si la clave SSH ya esta autorizada en la VM
-echo [*] Verificando autenticacion SSH...
+:: 1. Compilar FRONTEND automaticamente
+echo [1/5] Compilando FRONTEND (npm run build)...
+cd /d C:\cdf-app\front
+call npm run build
+if errorlevel 1 (
+    echo.
+    echo ------------------------------------------
+    echo ERROR al compilar el frontend.
+    echo ------------------------------------------
+    cd /d C:\cdf-app
+    goto :error
+)
+cd /d C:\cdf-app
+echo [*] Frontend compilado exitosamente.
+echo.
+
+:: 2. Empaquetar Frontend y Backend en archivos comprimidos (excluye node_modules)
+echo [2/5] Empaquetando archivos para transferencia ultrarrapida...
+if exist "C:\cdf-app\front.tar.gz" del /f /q "C:\cdf-app\front.tar.gz"
+if exist "C:\cdf-app\backend.tar.gz" del /f /q "C:\cdf-app\backend.tar.gz"
+
+tar -czf "C:\cdf-app\front.tar.gz" -C "C:\cdf-app\front\dist" .
+tar --exclude=node_modules --exclude=.idea --exclude=backups --exclude=scratch --exclude=*.sql --exclude=*.txt -czf "C:\cdf-app\backend.tar.gz" -C "C:\cdf-app\back" .
+if not exist "C:\cdf-app\backend.tar.gz" (
+    echo ERROR al empaquetar backend.
+    goto :error
+)
+echo [*] Paquetes generados (Backend sin node_modules: ultraligero).
+echo.
+
+:: 3. Verificar si la clave SSH ya esta autorizada en la VM
+echo [*] Verificando conexion SSH con la VM...
 ssh -o BatchMode=yes -o ConnectTimeout=2 -p 2222 debian@127.0.0.1 "exit" >nul 2>&1
 if errorlevel 1 (
-    echo [*] Configurando clave SSH en la VM para no volver a pedir contrasena...
+    echo [*] Configurando clave SSH en la VM para acceso sin password...
     if not exist "%USERPROFILE%\.ssh\id_ed25519.pub" (
         ssh-keygen -t ed25519 -N "" -f "%USERPROFILE%\.ssh\id_ed25519" >nul 2>&1
     )
-    echo (Si la consola solicita la contrasena por unica vez a continuacion, ingresela)
     type "%USERPROFILE%\.ssh\id_ed25519.pub" | ssh -p 2222 debian@127.0.0.1 "mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys"
     echo.
 )
 
-:: 2. Asegurar directorios temporales en la VM con permisos para el usuario debian
-ssh -p 2222 debian@127.0.0.1 "mkdir -p /tmp/cdf-front /tmp/cdf-backend" >nul 2>&1
-
-:: 3. Copiar FRONTEND a /tmp/cdf-front
-echo [1/4] Copiando FRONTEND a /tmp/cdf-front...
-scp -P 2222 -r C:\cdf-app\front\dist\* debian@127.0.0.1:/tmp/cdf-front/
+:: 4. Transferir paquetes comprimidos a la VM por SCP
+echo [3/5] Transfiriendo paquetes a la VM...
+scp -P 2222 C:\cdf-app\front.tar.gz C:\cdf-app\backend.tar.gz debian@127.0.0.1:/tmp/
 if errorlevel 1 (
     echo.
     echo ------------------------------------------
-    echo ERROR al transferir el frontend.
+    echo ERROR al transferir los paquetes.
     echo ------------------------------------------
     goto :error
 )
-
-:: 4. Copiar BACKEND a /tmp/cdf-backend (permite transferir sin requerir privilegios de root en scp)
+echo [*] Paquetes transferidos exitosamente.
 echo.
-echo [2/4] Copiando BACKEND a /tmp/cdf-backend...
-scp -P 2222 -r C:\cdf-app\back\* debian@127.0.0.1:/tmp/cdf-backend/
-if errorlevel 1 (
-    echo.
-    echo ------------------------------------------
-    echo ERROR al transferir el backend.
-    echo ------------------------------------------
-    goto :error
-)
 
-:: 5. Instalar BACKEND en /opt/cdf-backend/ y actualizar frontend con SUDO
-echo.
-echo [3/4] Instalando archivos en /opt/cdf-backend con SUDO...
-ssh -p 2222 debian@127.0.0.1 "echo '%VM_PASS%' | sudo -S bash -c 'mkdir -p /opt/cdf-backend && cp -rf /tmp/cdf-backend/* /opt/cdf-backend/ && chown -R root:root /opt/cdf-backend && if [ -d /var/www/html ]; then cp -rf /tmp/cdf-front/* /var/www/html/ 2>/dev/null; fi && if [ -d /var/www/cdf-front ]; then cp -rf /tmp/cdf-front/* /var/www/cdf-front/ 2>/dev/null; fi'"
+:: 5. Extraer e instalar con SUDO en /opt/cdf-backend y Nginx
+echo [4/5] Instalando archivos con SUDO en la VM...
+ssh -p 2222 debian@127.0.0.1 "echo '%VM_PASS%' | sudo -S bash -c 'mkdir -p /opt/cdf-backend && tar -xzf /tmp/backend.tar.gz -C /opt/cdf-backend/ && chown -R root:root /opt/cdf-backend && cd /opt/cdf-backend && if [ ! -d node_modules ]; then npm install --omit=dev; fi && if [ -d /var/www/html ]; then tar -xzf /tmp/front.tar.gz -C /var/www/html/; fi && if [ -d /var/www/cdf-front ]; then tar -xzf /tmp/front.tar.gz -C /var/www/cdf-front/; fi && rm -f /tmp/backend.tar.gz /tmp/front.tar.gz'"
 if errorlevel 1 (
     echo.
     echo ------------------------------------------
@@ -66,28 +81,24 @@ if errorlevel 1 (
     echo ------------------------------------------
     goto :error
 )
-
-:: 6. Reiniciar servicio backend y recargar nginx con SUDO
+echo [*] Instalacion completada.
 echo.
-echo [4/4] Reiniciando servicios con SUDO...
+
+:: 6. Reiniciar servicios
+echo [5/5] Reiniciando servicios con SUDO...
 ssh -p 2222 debian@127.0.0.1 "echo '%VM_PASS%' | sudo -S systemctl restart cdf-backend.service"
 if errorlevel 1 (
-    echo.
-    echo ------------------------------------------
     echo AVISO: No se pudo reiniciar cdf-backend.service.
-    echo ------------------------------------------
 )
 
 ssh -p 2222 debian@127.0.0.1 "echo '%VM_PASS%' | sudo -S systemctl reload nginx"
 if errorlevel 1 (
-    echo.
-    echo ------------------------------------------
     echo AVISO: No se pudo recargar Nginx.
-    echo ------------------------------------------
 )
 
-:: 7. Limpiar temporales
-ssh -p 2222 debian@127.0.0.1 "rm -rf /tmp/cdf-backend/*" >nul 2>&1
+:: 7. Limpiar temporales locales
+if exist "C:\cdf-app\front.tar.gz" del /f /q "C:\cdf-app\front.tar.gz"
+if exist "C:\cdf-app\backend.tar.gz" del /f /q "C:\cdf-app\backend.tar.gz"
 
 echo.
 echo ==========================================
@@ -96,6 +107,8 @@ echo ==========================================
 goto :fin
 
 :error
+if exist "C:\cdf-app\front.tar.gz" del /f /q "C:\cdf-app\front.tar.gz"
+if exist "C:\cdf-app\backend.tar.gz" del /f /q "C:\cdf-app\backend.tar.gz"
 echo.
 echo ==========================================
 echo       EL PROCESO SE DETUVO CON ERRORES
