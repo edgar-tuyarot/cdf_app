@@ -48,15 +48,18 @@
           </div>
 
           <!-- Seleccionar Lote Completo -->
-          <label v-if="filteredAndSortedFraccionados.length > 0" class="badge-select-all text-white font-extrabold">
+          <div v-if="filteredAndSortedFraccionados.length > 0" class="badge-select-all text-white font-extrabold">
             <input 
               type="checkbox" 
+              id="chkSelectAllTop"
               v-model="selectAll" 
               @change="toggleSelectAll" 
               class="checkbox-scale cursor-pointer"
             />
-            Seleccionar todos ({{ filteredAndSortedFraccionados.length }})
-          </label>
+            <label for="chkSelectAllTop" class="cursor-pointer select-none mb-0">
+              Seleccionar todos ({{ filteredAndSortedFraccionados.length }})
+            </label>
+          </div>
         </div>
 
         <div class="d-flex items-center gap-3 flex-wrap">
@@ -279,7 +282,7 @@
           </thead>
           <tbody>
             <tr 
-              v-for="l in filteredLogs" 
+              v-for="l in visibleLogs" 
               :key="l.id"
               :class="{ 'selected-row': selectedLogs.includes(l.id) }"
             >
@@ -345,6 +348,17 @@
             </tr>
           </tbody>
         </table>
+
+        <!-- Botón Mostrar Más Historial si hay muchos registros -->
+        <div v-if="filteredLogs.length > visibleLogs.length" class="text-center p-3 border-t">
+          <button 
+            type="button" 
+            class="btn btn-secondary text-xs font-bold py-1 px-4"
+            @click="logsLimit += 100"
+          >
+            <i class="ph ph-caret-down"></i> Mostrar más historial (mostrando {{ visibleLogs.length }} de {{ filteredLogs.length }})
+          </button>
+        </div>
 
         <!-- Cargando -->
         <div v-if="loadingLogs" class="loading-state">
@@ -831,21 +845,30 @@ const fetchFraccionados = async () => {
   }
 }
 
-// Helpers para obtención de Stock Actual
+// Map reactivo para búsqueda O(1) de stock de catálogo
+const productStockMap = computed(() => {
+  const map = {}
+  for (const p of productos.value) {
+    if (p && p.codigo) {
+      map[String(p.codigo).trim()] = p.stock !== undefined && p.stock !== null ? (parseFloat(p.stock) || 0) : 0
+    }
+  }
+  return map
+})
+
+// Helpers para obtención de Stock Actual (O(1))
 const getStockOrigen = (f) => {
   if (f.stock_origen !== undefined && f.stock_origen !== null) {
     return parseFloat(f.stock_origen) || 0
   }
-  const p = productos.value.find(prod => String(prod.codigo).trim() === String(f.codigo_producto_original).trim())
-  return p && p.stock !== undefined && p.stock !== null ? (parseFloat(p.stock) || 0) : 0
+  return productStockMap.value[String(f.codigo_producto_original).trim()] || 0
 }
 
 const getStockDestino = (f) => {
   if (f.stock_destino !== undefined && f.stock_destino !== null) {
     return parseFloat(f.stock_destino) || 0
   }
-  const p = productos.value.find(prod => String(prod.codigo).trim() === String(f.codigo_fraccionado).trim())
-  return p && p.stock !== undefined && p.stock !== null ? (parseFloat(p.stock) || 0) : 0
+  return productStockMap.value[String(f.codigo_fraccionado).trim()] || 0
 }
 
 const fetchLogs = async () => {
@@ -1099,21 +1122,36 @@ const confirmRevertir = (item) => {
 }
 
 // Métodos de Reversión por Lote
+const batchLogsMap = computed(() => {
+  const map = {}
+  const list = conversionLogs.value || []
+  for (let i = 0; i < list.length; i++) {
+    const l = list[i]
+    if (l && l.comprobante) {
+      if (!map[l.comprobante]) {
+        map[l.comprobante] = []
+      }
+      map[l.comprobante].push(l)
+    }
+  }
+  return map
+})
+
 const getBatchLogs = (comprobante) => {
   if (!comprobante) return []
-  return conversionLogs.value.filter(l => l.comprobante === comprobante)
+  return batchLogsMap.value[comprobante] || []
 }
 
 const toggleSelectAllLogs = () => {
   if (selectAllLogs.value) {
-    selectedLogs.value = filteredLogs.value.map(l => l.id)
+    selectedLogs.value = visibleLogs.value.map(l => l.id)
   } else {
     selectedLogs.value = []
   }
 }
 
 const updateSelectAllLogsState = () => {
-  const visibleIds = filteredLogs.value.map(l => l.id)
+  const visibleIds = visibleLogs.value.map(l => l.id)
   if (visibleIds.length === 0) {
     selectAllLogs.value = false
     return
@@ -1296,6 +1334,11 @@ const filteredLogs = computed(() => {
   }
 
   return result
+})
+
+const logsLimit = ref(60)
+const visibleLogs = computed(() => {
+  return filteredLogs.value.slice(0, logsLimit.value)
 })
 
 onMounted(() => {
