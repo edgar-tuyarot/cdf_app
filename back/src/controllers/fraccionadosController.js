@@ -45,12 +45,44 @@ exports.obtenerFraccionados = async (req, res) => {
     const fraccionados = await Fraccionado.findAll({
       where: { id_ubicacion },
       include: [
-        { model: Producto, as: 'ProductoOriginal', attributes: ['nombre', 'codigo_fraccionado', 'activo'] },
-        { model: Producto, as: 'ProductoFraccionado', attributes: ['nombre'] }
+        { 
+          model: Producto, 
+          as: 'ProductoOriginal', 
+          attributes: ['codigo', 'nombre', 'codigo_fraccionado', 'activo'],
+          include: [{
+            model: ProductoStock,
+            as: 'Stocks',
+            where: { id_ubicacion },
+            required: false,
+            attributes: ['stock']
+          }]
+        },
+        { 
+          model: Producto, 
+          as: 'ProductoFraccionado', 
+          attributes: ['codigo', 'nombre'],
+          include: [{
+            model: ProductoStock,
+            as: 'Stocks',
+            where: { id_ubicacion },
+            required: false,
+            attributes: ['stock']
+          }]
+        }
       ],
       order: [['id', 'ASC']]
     });
-    res.json(fraccionados);
+
+    const mapped = fraccionados.map(f => {
+      const json = f.toJSON();
+      const origStockObj = f.ProductoOriginal?.Stocks?.[0];
+      const destStockObj = f.ProductoFraccionado?.Stocks?.[0];
+      json.stock_origen = origStockObj ? (parseFloat(origStockObj.stock) || 0) : 0;
+      json.stock_destino = destStockObj ? (parseFloat(destStockObj.stock) || 0) : 0;
+      return json;
+    });
+
+    res.json(mapped);
   } catch (error) {
     console.error('Error al obtener fraccionados:', error);
     res.status(500).json({ error: 'Error al obtener fraccionados' });
@@ -688,8 +720,8 @@ exports.revertirLogConversion = async (req, res) => {
     });
 
     if (fraccionado) {
-      fraccionado.peso_a_fraccionar = valPesoFraccionado;
-      fraccionado.peso_a_descontar = valPesoDescontado;
+      fraccionado.peso_a_fraccionar = parseFloat((parseFloat(fraccionado.peso_a_fraccionar || 0) + valPesoFraccionado).toFixed(3));
+      fraccionado.peso_a_descontar = parseFloat((parseFloat(fraccionado.peso_a_descontar || 0) + valPesoDescontado).toFixed(3));
       await fraccionado.save({ transaction });
     } else {
       fraccionado = await Fraccionado.create({
@@ -716,5 +748,172 @@ exports.revertirLogConversion = async (req, res) => {
     }
     console.error('Error al revertir conversión del log:', error);
     res.status(500).json({ error: 'Error interno al revertir la conversión.' });
+  }
+};
+
+// Revertir un lote completo de conversiones (por array de IDs o por comprobante)
+exports.revertirLoteConversiones = async (req, res) => {
+  const transaction = await sequelize.transaction();
+  try {
+    const { ids, comprobante, usuario } = req.body;
+    const id_ubicacion = req.ubicacionId;
+
+    let logs = [];
+    if (Array.isArray(ids) && ids.length > 0) {
+      logs = await LogConversion.findAll({
+        where: { id: ids, id_ubicacion },
+        include: [
+          { model: Producto, as: 'ProductoOriginal', attributes: ['nombre'] },
+          { model: Producto, as: 'ProductoFraccionado', attributes: ['nombre'] }
+        ],
+        transaction
+      });
+    } else if (comprobante) {
+      logs = await LogConversion.findAll({
+        where: { comprobante, id_ubicacion },
+        include: [
+          { model: Producto, as: 'ProductoOriginal', attributes: ['nombre'] },
+          { model: Producto, as: 'ProductoFraccionado', attributes: ['nombre'] }
+        ],
+        transaction
+      });
+    } else {
+      await transaction.rollback();
+      return res.status(400).json({ error: 'Debe especificar los "ids" o el "comprobante" del lote a revertir.' });
+    }
+
+    if (logs.length === 0) {
+      await transaction.rollback();
+      return res.status(404).json({ error: 'No se encontraron registros de conversiones para revertir.' });
+    }
+
+    const revertidos = [];
+
+    for (const log of logs) {
+      const valPesoFraccionado = parseFloat(log.peso_fraccionado) || 0;
+      const valPesoDescontado = parseFloat(log.peso_descontado) || 0;
+      const codigoDestino = log.codigo_fraccionado;
+      const codigoOrigen = log.codigo_producto_original;
+
+      // 1. Revertir stock del producto destino en ProductoStock (restar peso_fraccionado)
+      if (valPesoFraccionado > 0) {
+        const [pStockDestino] = await ProductoStock.findOrCreate({
+          where: { codigo_producto: codigoDestino, id_ubicacion },
+          defaults: { stock: 0.0000 },
+          transaction
+        });
+        const stockActualDestino = parseFloat(pStockDestino.stock) || 0;
+        pStockDestino.stock = Math.max(0, parseFloat((stockActualDestino - valPesoFraccionado).toFixed(4)));
+        await pStockDestino.save({
+          transaction,
+          tipo_movimiento: 'REVERSION_CONVERSION',
+          concepto: `Reversión lote de conversión (Log #${log.id}): Deducción de ${valPesoFraccionado.toFixed(3)} kg del producto destino (Comprobante: ${log.comprobante})`
+        });
+      }
+
+      // 2. Restablecer stock/vencimiento del producto origen (sumar peso_descontado)
+      const pesoARestaurarOrigen = valPesoDescontado > 0 ? valPesoDescontado : valPesoFraccionado;
+      if (pesoARestaurarOrigen > 0) {
+        let loteVenc = await ProductoVencimiento.findOne({
+          where: { codigo_producto: codigoOrigen, id_ubicacion },
+          order: [['vencimiento', 'ASC']],
+          transaction
+        });
+
+        if (loteVenc) {
+          loteVenc.peso = parseFloat((parseFloat(loteVenc.peso || 0) + pesoARestaurarOrigen).toFixed(3));
+          await loteVenc.save({ transaction });
+        } else {
+          const fechaDefecto = new Date();
+          fechaDefecto.setDate(fechaDefecto.getDate() + 30);
+          const yyyy = fechaDefecto.getFullYear();
+          const mm = String(fechaDefecto.getMonth() + 1).padStart(2, '0');
+          const dd = String(fechaDefecto.getDate()).padStart(2, '0');
+          const vencStr = `${yyyy}-${mm}-${dd}`;
+
+          await ProductoVencimiento.create({
+            codigo_producto: codigoOrigen,
+            vencimiento: vencStr,
+            piezas: 0,
+            peso: pesoARestaurarOrigen,
+            id_ubicacion
+          }, { transaction });
+        }
+
+        const [pStockOrigen] = await ProductoStock.findOrCreate({
+          where: { codigo_producto: codigoOrigen, id_ubicacion },
+          defaults: { stock: 0.0000 },
+          transaction
+        });
+        const stockActualOrigen = parseFloat(pStockOrigen.stock) || 0;
+        pStockOrigen.stock = parseFloat((stockActualOrigen + pesoARestaurarOrigen).toFixed(4));
+        await pStockOrigen.save({
+          transaction,
+          skipAuditLog: true
+        });
+      }
+
+      // 3. Restaurar la plantilla de conversión (Fraccionado)
+      let fraccionado = await Fraccionado.findOne({
+        where: {
+          codigo_producto_original: codigoOrigen,
+          codigo_fraccionado: codigoDestino,
+          id_ubicacion
+        },
+        transaction
+      });
+
+      if (fraccionado) {
+        fraccionado.peso_a_fraccionar = parseFloat((parseFloat(fraccionado.peso_a_fraccionar || 0) + valPesoFraccionado).toFixed(3));
+        fraccionado.peso_a_descontar = parseFloat((parseFloat(fraccionado.peso_a_descontar || 0) + valPesoDescontado).toFixed(3));
+        await fraccionado.save({ transaction });
+      } else {
+        await Fraccionado.create({
+          id_ubicacion,
+          codigo_producto_original: codigoOrigen,
+          codigo_fraccionado: codigoDestino,
+          peso_a_fraccionar: valPesoFraccionado,
+          peso_a_descontar: valPesoDescontado
+        }, { transaction });
+      }
+
+      // 4. Eliminar el log
+      await log.destroy({ transaction });
+
+      revertidos.push({
+        id: log.id,
+        comprobante: log.comprobante,
+        codigo_original: codigoOrigen,
+        codigo_fraccionado: codigoDestino,
+        peso_restaurado: pesoARestaurarOrigen,
+        peso_deducido: valPesoFraccionado
+      });
+    }
+
+    await transaction.commit();
+
+    try {
+      await Notificacion.create({
+        mensaje: `Lote de conversiones revertido: ${logs.length} conversión(es) restauradas por ${usuario || 'Operario'}.`,
+        rol: null,
+        tipo: 'warning',
+        origen: 'fraccionados',
+        id_ubicacion: id_ubicacion || 1
+      });
+    } catch (notifErr) {
+      console.error('[fraccionadosController] Error al crear notificación de reversión lote:', notifErr.message);
+    }
+
+    res.json({
+      mensaje: `Lote de ${logs.length} conversión(es) revertido exitosamente. Las plantillas volvieron a habilitarse con sus pesos originales.`,
+      cantidad: logs.length,
+      revertidos
+    });
+  } catch (error) {
+    if (!transaction.finished) {
+      await transaction.rollback();
+    }
+    console.error('Error al revertir lote de conversiones:', error);
+    res.status(500).json({ error: error.message || 'Error interno al revertir el lote de conversiones.' });
   }
 };
