@@ -73,7 +73,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="p in filteredAndSortedProcesos" :key="p.id" @click="openModal(p)" style="cursor: pointer;">
+            <tr v-for="p in paginatedProcesos" :key="p.id" @click="openModal(p)" style="cursor: pointer;">
               <td><strong>{{ p.id }}</strong></td>
               <td>{{ formatDate(p.fecha) }}</td>
               <td>
@@ -98,7 +98,7 @@
 
         <!-- VISTA DE TARJETAS (MÓVIL) -->
         <div v-if="!loadingData && filteredAndSortedProcesos.length > 0" class="mobile-cards-container">
-          <div v-for="p in filteredAndSortedProcesos" :key="p.id" class="mobile-process-card">
+          <div v-for="p in paginatedProcesos" :key="p.id" class="mobile-process-card">
             <div class="card-row header-row">
               <span class="process-id">Proceso #{{ p.id }}</span>
               <span class="process-date">{{ formatDate(p.fecha) }}</span>
@@ -150,6 +150,67 @@
         <div v-if="!loadingData && filteredAndSortedProcesos.length === 0" class="empty-state">
           <i class="ph ph-arrows-clockwise icon-xl"></i>
           No se encontraron procesos registrados.
+        </div>
+      </div>
+
+      <!-- Barra de Paginación -->
+      <div v-if="!loadingData && filteredAndSortedProcesos.length > 0" class="pagination-bar">
+        <div class="pagination-info">
+          Mostrando <strong>{{ paginationFrom }} - {{ paginationTo }}</strong> de <strong>{{ filteredAndSortedProcesos.length }}</strong> procesos
+        </div>
+        
+        <div class="pagination-controls">
+          <div class="page-size-selector">
+            <label for="pageSizeSelect">Mostrar:</label>
+            <select id="pageSizeSelect" v-model.number="pageSize" @change="currentPage = 1" class="page-size-dropdown">
+              <option :value="25">25</option>
+              <option :value="50">50</option>
+              <option :value="100">100</option>
+              <option :value="200">200</option>
+            </select>
+          </div>
+
+          <div class="page-buttons">
+            <button 
+              type="button" 
+              class="btn-page" 
+              :disabled="currentPage <= 1" 
+              @click="currentPage = 1" 
+              title="Primera página"
+            >
+              <i class="ph ph-caret-double-left"></i>
+            </button>
+            <button 
+              type="button" 
+              class="btn-page" 
+              :disabled="currentPage <= 1" 
+              @click="currentPage--" 
+              title="Página anterior"
+            >
+              <i class="ph ph-caret-left"></i>
+            </button>
+            <span class="page-indicator">
+              Página <strong>{{ currentPage }}</strong> de <strong>{{ totalPages }}</strong>
+            </span>
+            <button 
+              type="button" 
+              class="btn-page" 
+              :disabled="currentPage >= totalPages" 
+              @click="currentPage++" 
+              title="Página siguiente"
+            >
+              <i class="ph ph-caret-right"></i>
+            </button>
+            <button 
+              type="button" 
+              class="btn-page" 
+              :disabled="currentPage >= totalPages" 
+              @click="currentPage = totalPages" 
+              title="Última página"
+            >
+              <i class="ph ph-caret-double-right"></i>
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -641,6 +702,33 @@ const filteredAndSortedProcesos = computed(() => {
   return result
 })
 
+// Paginación reactiva
+const currentPage = ref(1)
+const pageSize = ref(50)
+
+const totalPages = computed(() => {
+  return Math.ceil(filteredAndSortedProcesos.value.length / pageSize.value) || 1
+})
+
+const paginatedProcesos = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value
+  return filteredAndSortedProcesos.value.slice(start, start + pageSize.value)
+})
+
+const paginationFrom = computed(() => {
+  if (filteredAndSortedProcesos.value.length === 0) return 0
+  return (currentPage.value - 1) * pageSize.value + 1
+})
+
+const paginationTo = computed(() => {
+  return Math.min(currentPage.value * pageSize.value, filteredAndSortedProcesos.value.length)
+})
+
+// Resetear página a 1 si se busca, cambia filtro o se ordena
+watch([searchQuery, showOnlyMyProcesos, sortKey, sortOrder], () => {
+  currentPage.value = 1
+})
+
 onMounted(() => {
   fetchInitialData()
 })
@@ -853,5 +941,97 @@ th i {
 
 .desktop-table tbody tr:hover {
   background-color: var(--bevel-dark, rgba(0, 0, 0, 0.03)) !important;
+}
+
+/* Barra de Paginación */
+.pagination-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: var(--bg-window);
+  border-top: 1.5px solid var(--bevel-dark);
+  font-size: 0.85rem;
+}
+
+.pagination-info {
+  color: var(--text-secondary);
+}
+
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.page-size-selector {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--text-secondary);
+}
+
+.page-size-dropdown {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border: 1px solid var(--bevel-dark);
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.page-buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.btn-page {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 0.4rem;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border: 1px solid var(--bevel-dark);
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 700;
+  transition: all 0.15s ease;
+}
+
+.btn-page:hover:not(:disabled) {
+  background: var(--accent-primary);
+  color: white;
+  border-color: var(--accent-primary);
+}
+
+.btn-page:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.page-indicator {
+  padding: 0 0.5rem;
+  color: var(--text-primary);
+  font-size: 0.82rem;
+}
+
+@media (max-width: 640px) {
+  .pagination-bar {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: center;
+  }
+  .pagination-controls {
+    justify-content: center;
+  }
 }
 </style>

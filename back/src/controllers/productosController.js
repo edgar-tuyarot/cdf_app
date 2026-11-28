@@ -1620,12 +1620,17 @@ exports.obtenerIngresosProveedores = async (req, res) => {
   }
 };
 
-// Obtener historial completo de movimientos de stock con nombres de producto
+// Obtener historial de movimientos de stock con nombres de producto (optimizado con límite por defecto)
 exports.obtenerMovimientosStock = async (req, res) => {
   try {
     const { MovimientoStock, Producto } = require('../models');
     const id_ubicacion = req.ubicacionId;
-    const movimientos = await MovimientoStock.findAll({
+    const limitParam = req.query.limit;
+    const limit = (limitParam === 'all' || limitParam === '0') 
+      ? null 
+      : (limitParam ? parseInt(limitParam, 10) : 1000);
+
+    const queryOptions = {
       where: { id_ubicacion },
       include: [
         {
@@ -1635,7 +1640,13 @@ exports.obtenerMovimientosStock = async (req, res) => {
         }
       ],
       order: [['fecha', 'DESC'], ['id', 'DESC']]
-    });
+    };
+
+    if (limit) {
+      queryOptions.limit = limit;
+    }
+
+    const movimientos = await MovimientoStock.findAll(queryOptions);
     res.json(movimientos);
   } catch (error) {
     console.error('Error al obtener movimientos de stock:', error);
