@@ -903,19 +903,30 @@ const obtenerMotivosAjusteWMS = () => {
 
 /**
  * Helper para extraer id_inventario e id_productos_presentaciones del HTML de BlockWMS.
+ * Valida coincidencia estricta por Código de Barras (prioritario) o Código de Producto (SKU).
+ * NUNCA asigna productos aleatorios o parecidos si no hay coincidencia exacta.
  */
-const parseExactProductIds = (html, codigoBuscado) => {
+const parseExactProductIds = (html, codigoBuscado = '', codigoBarraBuscado = '') => {
   if (!html) return null;
 
   const trMatches = [...html.matchAll(/<tr[\s\S]*?<\/tr>/gi)];
   const escapeRegex = (str) => str.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, '\\$&');
-  const exactCodePattern = new RegExp(`(?:\\[|>|\\b)${escapeRegex(codigoBuscado)}(?:\\]|<|\\b)`, 'i');
 
-  const candidateRows = [];
+  const cleanBarcode = String(codigoBarraBuscado || '').trim();
+  const cleanCode = String(codigoBuscado || '').trim();
+
+  const barcodePattern = cleanBarcode ? new RegExp(`(?:\\[|>|\\b|['"])${escapeRegex(cleanBarcode)}(?:\\]|<|\\b|['"])`, 'i') : null;
+  const codePattern = cleanCode ? new RegExp(`(?:\\[|>|\\b|['"])${escapeRegex(cleanCode)}(?:\\]|<|\\b|['"])`, 'i') : null;
+
+  const candidateBarcodeRows = [];
+  const candidateCodeRows = [];
 
   for (const trMatch of trMatches) {
     const trHtml = trMatch[0];
-    if (exactCodePattern.test(trHtml)) {
+    const matchBarcode = barcodePattern ? barcodePattern.test(trHtml) : false;
+    const matchCode = codePattern ? codePattern.test(trHtml) : false;
+
+    if (matchBarcode || matchCode) {
       const matchOnclick = trHtml.match(/getProductoAndHide\s*\(\s*(\d+)\s*,\s*(\d+)/i) ||
                            trHtml.match(/getProducto\s*\(\s*(\d+)\s*,\s*(\d+)/i) ||
                            trHtml.match(/addItems\s*\(\s*(\d+)\s*,\s*(\d+)/i) ||
@@ -940,17 +951,26 @@ const parseExactProductIds = (html, codigoBuscado) => {
         const stockMatch = trHtml.match(/Stock\s*Fisico:\s*([\d.,]+)/i);
         const stockVal = stockMatch ? parseFloat(stockMatch[1].replace(',', '.')) : 0;
 
-        candidateRows.push({
+        const candidate = {
           idInventario: idInv,
           idProductosPresentaciones: idPres,
           stock: stockVal
-        });
+        };
+
+        if (matchBarcode) {
+          candidateBarcodeRows.push(candidate);
+        } else {
+          candidateCodeRows.push(candidate);
+        }
       }
     }
   }
 
-  if (candidateRows.length > 0) {
-    const rowWithStock = candidateRows.find(r => r.stock > 0);
+  // Prioridad 1: Coincidencia estricta por Código de Barras (EAN exacto)
+  const selectedCandidates = candidateBarcodeRows.length > 0 ? candidateBarcodeRows : candidateCodeRows;
+
+  if (selectedCandidates.length > 0) {
+    const rowWithStock = selectedCandidates.find(r => r.stock > 0);
     if (rowWithStock) {
       return {
         idInventario: rowWithStock.idInventario,
@@ -958,23 +978,12 @@ const parseExactProductIds = (html, codigoBuscado) => {
       };
     }
     return {
-      idInventario: candidateRows[0].idInventario,
-      idProductosPresentaciones: candidateRows[0].idProductosPresentaciones
+      idInventario: selectedCandidates[0].idInventario,
+      idProductosPresentaciones: selectedCandidates[0].idProductosPresentaciones
     };
   }
 
-  const matchGlobal = html.match(/getProductoAndHide\s*\(\s*(\d+)\s*,\s*(\d+)/i) ||
-                      html.match(/getProducto\s*\(\s*(\d+)\s*,\s*(\d+)/i) ||
-                      html.match(/addItems\s*\(\s*(\d+)\s*,\s*(\d+)/i) ||
-                      html.match(/id_inventario=(\d+)&id_productos_presentaciones=(\d+)/i);
-
-  if (matchGlobal && matchGlobal[1] && matchGlobal[2]) {
-    return {
-      idInventario: matchGlobal[1],
-      idProductosPresentaciones: matchGlobal[2]
-    };
-  }
-
+  // Retornar null si no coincide estrictamente (sin fallback ciego)
   return null;
 };
 
@@ -983,6 +992,7 @@ const parseExactProductIds = (html, codigoBuscado) => {
  */
 const ejecutarAjusteCompletoWMS = async ({
   codigoProducto,
+  codigoBarra = '',
   cantidad,
   operador = 'resta', // 'suma' | 'resta' | 'reemplaza'
   idMotivo = '54', // '54' = Diferencia Stock
@@ -999,6 +1009,7 @@ const ejecutarAjusteCompletoWMS = async ({
   return ejecutarAjusteMultipleWMS({
     items: [{
       codigoProducto,
+      codigoBarra,
       cantidad,
       operador,
       idMotivo,
@@ -1129,6 +1140,7 @@ const ejecutarAjusteMultipleWMS = async (params = {}) => {
     // 2. Iterar sobre cada renglón y agregarlo a la misma orden en BlockWMS
     for (const item of items) {
       const codigoProducto = String(item.codigoProducto || item.codigo || '').trim();
+      let codigoBarra = String(item.codigoBarra || item.codigo_barra || item.ean || '').trim();
       const cantidad = parseFloat(item.cantidad) || 0;
       const operador = item.operador || 'suma';
       const idMotivo = item.idMotivo || '54';
@@ -1137,49 +1149,99 @@ const ejecutarAjusteMultipleWMS = async (params = {}) => {
       const serie = item.serie || '';
       const fechaVencimiento = item.fechaVencimiento || '';
 
-      if (!codigoProducto || cantidad <= 0) continue;
+      if (!codigoProducto && !codigoBarra) continue;
+      if (cantidad <= 0) continue;
+
+      // Si no vino código de barra explícito, obtenerlo de la base local
+      if (!codigoBarra && codigoProducto) {
+        try {
+          const pLocal = await Producto.findByPk(codigoProducto);
+          if (pLocal && pLocal.codigo_barra) {
+            codigoBarra = String(pLocal.codigo_barra).trim();
+          }
+        } catch (e) {}
+      }
 
       let idInventario = '0';
       let idProductosPresentaciones = '0';
 
-      // 2.1 Intentar búsqueda con ubicación específica (minúscula y mayúscula)
-      let searchUrl = `${host}/proc_productos.php?accion=div_busco_producto_ajuste_stock&producto=${encodeURIComponent(codigoProducto)}&codigo_layout_grupos=${encodeURIComponent(ubicacion.toLowerCase())}&id_entidades_sites=${siteId}&width=300px`;
-      let searchRes = await axios.get(searchUrl, { timeout: 15000, responseType: 'text', headers });
-      let searchHtml = String(searchRes.data || '');
-      let exactResult = parseExactProductIds(searchHtml, codigoProducto);
+      // Función auxiliar para buscar en BlockWMS por un término (código de barra o SKU)
+      const buscarEnBlock = async (termino, conUbicacion = true) => {
+        if (!termino) return null;
+        try {
+          const ubiParam = conUbicacion ? `&codigo_layout_grupos=${encodeURIComponent(ubicacion.toLowerCase())}` : '';
+          const url = `${host}/proc_productos.php?accion=div_busco_producto_ajuste_stock&producto=${encodeURIComponent(termino)}${ubiParam}&id_entidades_sites=${siteId}&width=300px`;
+          const res = await axios.get(url, { timeout: 15000, responseType: 'text', headers });
+          const html = String(res.data || '');
+          const parsed = parseExactProductIds(html, codigoProducto, codigoBarra);
+          if (parsed) return parsed;
+
+          if (conUbicacion) {
+            const urlUpper = `${host}/proc_productos.php?accion=div_busco_producto_ajuste_stock&producto=${encodeURIComponent(termino)}&codigo_layout_grupos=${encodeURIComponent(ubicacion)}&id_entidades_sites=${siteId}&width=300px`;
+            const resUpper = await axios.get(urlUpper, { timeout: 15000, responseType: 'text', headers });
+            const htmlUpper = String(resUpper.data || '');
+            const parsedUpper = parseExactProductIds(htmlUpper, codigoProducto, codigoBarra);
+            if (parsedUpper) return parsedUpper;
+          }
+        } catch (errSearch) {
+          console.warn(`[wmsService] Error en búsqueda Block (${termino}):`, errSearch.message);
+        }
+        return null;
+      };
+
+      let exactResult = null;
+
+      // 1. PRIORIDAD MÁXIMA: Búsqueda por Código de Barras (EAN)
+      // Evita colisiones con SKUs cortos y asignaciones erróneas cuando el SKU está en stock 0
+      if (codigoBarra) {
+        console.log(`[wmsService] Buscando producto en Block por Código de Barras: '${codigoBarra}' (SKU ref: '${codigoProducto}')...`);
+        // 1.1 Con ubicación asignada
+        exactResult = await buscarEnBlock(codigoBarra, true);
+        // 1.2 Si está en stock 0 y perdió la ubicación en Block, buscar a nivel de catálogo general del site
+        if (!exactResult) {
+          console.log(`[wmsService] Código de Barras '${codigoBarra}' no hallado en ubicación '${ubicacion}' (posible stock 0). Buscando en catálogo general de Block...`);
+          exactResult = await buscarEnBlock(codigoBarra, false);
+        }
+      }
+
+      // 2. SECUNDARIO: Si no hay código de barras o no fue hallado, buscar por Código de Producto (SKU) con validación estricta
+      if (!exactResult && codigoProducto) {
+        console.log(`[wmsService] Buscando producto en Block por SKU: '${codigoProducto}'...`);
+        // 2.1 Con ubicación
+        exactResult = await buscarEnBlock(codigoProducto, true);
+        // 2.2 Sin restricción de ubicación
+        if (!exactResult) {
+          console.log(`[wmsService] SKU '${codigoProducto}' no hallado en ubicación '${ubicacion}' (posible stock 0). Buscando en catálogo general de Block...`);
+          exactResult = await buscarEnBlock(codigoProducto, false);
+        }
+      }
 
       if (exactResult) {
         idInventario = exactResult.idInventario;
         idProductosPresentaciones = exactResult.idProductosPresentaciones;
+        console.log(`[wmsService] Producto resuelto en Block: SKU='${codigoProducto}', Barcode='${codigoBarra}' -> id_productos_presentaciones=${idProductosPresentaciones}, id_inventario=${idInventario}`);
       } else {
-        searchUrl = `${host}/proc_productos.php?accion=div_busco_producto_ajuste_stock&producto=${encodeURIComponent(codigoProducto)}&codigo_layout_grupos=${encodeURIComponent(ubicacion)}&id_entidades_sites=${siteId}&width=300px`;
-        searchRes = await axios.get(searchUrl, { timeout: 15000, responseType: 'text', headers });
-        searchHtml = String(searchRes.data || '');
-        exactResult = parseExactProductIds(searchHtml, codigoProducto);
-
-        if (exactResult) {
-          idInventario = exactResult.idInventario;
-          idProductosPresentaciones = exactResult.idProductosPresentaciones;
-        } else {
-          // 2.2 Intentar búsqueda general por código sin restringir ubicación
-          searchUrl = `${host}/proc_productos.php?accion=div_busco_producto_ajuste_stock&producto=${encodeURIComponent(codigoProducto)}&id_entidades_sites=${siteId}&width=300px`;
-          searchRes = await axios.get(searchUrl, { timeout: 15000, responseType: 'text', headers });
-          searchHtml = String(searchRes.data || '');
-          exactResult = parseExactProductIds(searchHtml, codigoProducto);
-
-          if (exactResult) {
-            idInventario = exactResult.idInventario;
-            idProductosPresentaciones = exactResult.idProductosPresentaciones;
-          } else {
-            // 2.3 Fallback con el servicio check_codigo
+        // 3. Fallback seguro: Intentar resolver presentación mediante check_codigo en Block
+        if (codigoProducto) {
+          try {
             const fallbackSearchUrl = `${host}/proc_productos.php?accion=check_codigo&codigo_productos=${encodeURIComponent(codigoProducto)}`;
             const fallbackRes = await axios.get(fallbackSearchUrl, { timeout: 15000, responseType: 'text', headers });
             const matchFallback = String(fallbackRes.data || '').match(/(\d+)/);
             if (matchFallback) {
               idProductosPresentaciones = matchFallback[1];
+              idInventario = '0';
+              console.log(`[wmsService] id_productos_presentaciones=${idProductosPresentaciones} resuelto por check_codigo para SKU '${codigoProducto}'`);
             }
+          } catch (errFallback) {
+            console.warn(`[wmsService] Error en fallback check_codigo (${codigoProducto}):`, errFallback.message);
           }
         }
+      }
+
+      if (!idProductosPresentaciones || idProductosPresentaciones === '0') {
+        const errorMsg = `BlockWMS: No se pudo identificar la presentación para el producto SKU: '${codigoProducto}' / Código de Barras: '${codigoBarra || 'S/C'}' en BlockWMS. Operación cancelada para evitar asignar un producto incorrecto.`;
+        console.error(`[wmsService] ${errorMsg}`);
+        throw new Error(errorMsg);
       }
 
       // Step 1: Agregar Renglón a la Orden forzando id_inventario=0 para evitar que SQL Server copie lote/vencimiento defectuosos

@@ -266,12 +266,13 @@ exports.procesarFraccionamiento = async (req, res) => {
       return res.status(400).json({ error: 'No hay peso a fraccionar en este registro (el peso es 0).' });
     }
 
-    // 2. Buscar producto fraccionado (destino)
+    // 2. Buscar producto fraccionado (destino) y original
     const productoDestino = await Producto.findByPk(codigoDestino, { transaction });
     if (!productoDestino) {
       await transaction.rollback();
       return res.status(400).json({ error: `El producto fraccionado de destino con código ${codigoDestino} no existe.` });
     }
+    const productoOriginal = await Producto.findByPk(fraccionado.codigo_producto_original, { transaction });
 
     // 3. Preparar e invocar Orden de Ajuste en BlockWMS sincrónicamente (Baja ID 57 y Alta ID 28)
     let idOrdenWms = null;
@@ -279,6 +280,7 @@ exports.procesarFraccionamiento = async (req, res) => {
     if (valPesoADescontar > 0) {
       wmsItems.push({
         codigoProducto: fraccionado.codigo_producto_original,
+        codigoBarra: productoOriginal?.codigo_barra || '',
         cantidad: valPesoADescontar,
         operador: 'resta',
         idMotivo: '57' // 57 = Baja Fiam p/ Envasado al vacío
@@ -287,6 +289,7 @@ exports.procesarFraccionamiento = async (req, res) => {
     if (valPesoAFraccionar > 0) {
       wmsItems.push({
         codigoProducto: fraccionado.codigo_fraccionado,
+        codigoBarra: productoDestino?.codigo_barra || '',
         cantidad: valPesoAFraccionar,
         operador: 'suma',
         idMotivo: '28' // 28 = Elaboración del Sector
@@ -447,16 +450,18 @@ exports.procesarFraccionamientoLote = async (req, res) => {
         return res.status(400).json({ error: `La conversión ID ${id} no tiene peso a fraccionar (el peso es 0).` });
       }
 
-      // Buscar producto fraccionado (destino)
+      // Buscar producto original y fraccionado (destino)
       const productoDestino = await Producto.findByPk(codigoDestino, { transaction });
       if (!productoDestino) {
         await transaction.rollback();
         return res.status(400).json({ error: `El producto fraccionado de destino con código ${codigoDestino} para la conversión ID ${id} no existe.` });
       }
+      const productoOriginal = await Producto.findByPk(fraccionado.codigo_producto_original, { transaction });
 
       fraccionadosData.push({
         fraccionado,
         productoDestino,
+        productoOriginal,
         valPesoAFraccionar,
         valPesoADescontar
       });
@@ -465,6 +470,7 @@ exports.procesarFraccionamientoLote = async (req, res) => {
       if (valPesoADescontar > 0) {
         wmsItemsCache.push({
           codigoProducto: fraccionado.codigo_producto_original,
+          codigoBarra: productoOriginal?.codigo_barra || '',
           cantidad: valPesoADescontar,
           operador: 'resta',
           idMotivo: '57' // 57 = Baja Fiam p/ Envasado al vacío
@@ -473,6 +479,7 @@ exports.procesarFraccionamientoLote = async (req, res) => {
       if (valPesoAFraccionar > 0) {
         wmsItemsCache.push({
           codigoProducto: fraccionado.codigo_fraccionado,
+          codigoBarra: productoDestino?.codigo_barra || '',
           cantidad: valPesoAFraccionar,
           operador: 'suma',
           idMotivo: '28' // 28 = Elaboración del Sector

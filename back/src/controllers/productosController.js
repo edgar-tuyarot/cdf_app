@@ -678,6 +678,7 @@ exports.convertirRecorte = async (req, res) => {
 
       wmsItems.push({
         codigoProducto: codigo,
+        codigoBarra: productoOrigen?.codigo_barra || '',
         cantidad: valorKilos,
         operador: 'resta',
         idMotivo: '49' // 49 = Baja fiambreria para picaditas
@@ -687,8 +688,10 @@ exports.convertirRecorte = async (req, res) => {
     }
 
     if (totalKilosConvertidos > 0) {
+      const prod7718 = await Producto.findByPk('7718', { transaction });
       wmsItems.push({
         codigoProducto: '7718', // 7718 = FIAM PICADITAS X KG
+        codigoBarra: prod7718?.codigo_barra || '',
         cantidad: totalKilosConvertidos,
         operador: 'suma',
         idMotivo: '28' // 28 = Elaboración del Sector
@@ -903,6 +906,7 @@ exports.descontarDecomiso = async (req, res) => {
 
       wmsItems.push({
         codigoProducto: codigo,
+        codigoBarra: producto?.codigo_barra || '',
         cantidad: valorKilos,
         operador: 'resta',
         idMotivo: '55' // 55 = Decomiso

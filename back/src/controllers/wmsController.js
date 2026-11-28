@@ -192,6 +192,7 @@ const ejecutarAjuste = async (req, res, next) => {
     if (rawItems && Array.isArray(rawItems) && rawItems.length > 0) {
       itemsAjuste = rawItems.map(it => ({
         codigoProducto: String(it.codigoProducto || it.codigo || '').trim(),
+        codigoBarra: String(it.codigoBarra || it.codigo_barra || it.ean || '').trim(),
         cantidad: parseFloat(it.cantidad) || 0,
         operador: it.operador || 'resta',
         idMotivo: String(it.idMotivo || idMotivo || '55'),
@@ -203,6 +204,7 @@ const ejecutarAjuste = async (req, res, next) => {
     } else if (codigoProducto && cantidad !== undefined && parseFloat(cantidad) > 0) {
       itemsAjuste = [{
         codigoProducto: String(codigoProducto).trim(),
+        codigoBarra: String(req.body.codigoBarra || req.body.codigo_barra || req.body.ean || '').trim(),
         cantidad: parseFloat(cantidad),
         operador: operador || 'resta',
         idMotivo: String(idMotivo || '55'),
