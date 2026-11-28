@@ -73,7 +73,7 @@ echo.
 
 :: 5. Extraer e instalar con SUDO en /opt/cdf-backend y Nginx
 echo [4/5] Instalando archivos con SUDO en la VM...
-ssh -p 2222 debian@127.0.0.1 "echo '%VM_PASS%' | sudo -S bash -c 'mkdir -p /opt/cdf-backend && tar -xzf /tmp/backend.tar.gz -C /opt/cdf-backend/ && chown -R root:root /opt/cdf-backend && cd /opt/cdf-backend && sed -i \"s/DB_PORT=3307/DB_PORT=3306/\" /opt/cdf-backend/.env 2>/dev/null && if [ ! -d node_modules ]; then npm install --omit=dev; fi && if [ -d /var/www/html ]; then tar -xzf /tmp/front.tar.gz -C /var/www/html/; fi && if [ -d /var/www/cdf-front ]; then tar -xzf /tmp/front.tar.gz -C /var/www/cdf-front/; fi && rm -f /tmp/backend.tar.gz /tmp/front.tar.gz'"
+ssh -p 2222 debian@127.0.0.1 "echo '%VM_PASS%' | sudo -S bash -c 'mkdir -p /opt/cdf-backend && tar -xzf /tmp/backend.tar.gz -C /opt/cdf-backend/ && chown -R root:root /opt/cdf-backend && cd /opt/cdf-backend && sed -i \"s/DB_PORT=3307/DB_PORT=3306/\" /opt/cdf-backend/.env 2>/dev/null && if [ ! -d node_modules ]; then npm install --omit=dev; fi && mkdir -p /var/www/cdf-app && tar -xzf /tmp/front.tar.gz -C /var/www/cdf-app/ && chown -R www-data:www-data /var/www/cdf-app && chmod -R 755 /var/www/cdf-app && if [ -d /var/www/html ]; then tar -xzf /tmp/front.tar.gz -C /var/www/html/ 2>/dev/null && chown -R www-data:www-data /var/www/html 2>/dev/null; fi && rm -f /tmp/backend.tar.gz /tmp/front.tar.gz'"
 if errorlevel 1 (
     echo.
     echo ------------------------------------------
