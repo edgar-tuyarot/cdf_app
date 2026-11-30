@@ -353,13 +353,10 @@
                 <i class="ph ph-hand-pointing me-1"></i> HAZ CLIC PARA VER EL SIGUIENTE
               </div>
 
-              <!-- Código del Producto y EAN (Code 128 / EAN) -->
+              <!-- Código del Producto (Code 128) -->
               <div class="flex-center gap-6 flex-wrap mt-1">
                 <div class="text-lg font-black text-muted text-uppercase">
-                  CÓDIGO: <span class="text-info font-mono text-xl">{{ currentBarcodeItem.codigo }}</span>
-                </div>
-                <div v-if="currentBarcodeItem.codigoBarra" class="text-lg font-black text-muted text-uppercase">
-                  EAN: <span class="text-success font-mono text-xl">{{ currentBarcodeItem.codigoBarra }}</span>
+                  CÓDIGO PRODUCTO: <span class="text-info font-mono text-xl">{{ currentBarcodeItem.codigo }}</span>
                 </div>
               </div>
 
@@ -370,7 +367,7 @@
 
               <!-- Código de Barras SVG Optimizado para Escáner en Pantalla -->
               <div class="barcode-svg-container mx-auto mb-3">
-                <div v-html="generateBarcodeSVG(currentBarcodeItem.codigoBarra || currentBarcodeItem.codigo, { scale: 2.4, height: 85, fontSize: 18, maxWidth: '360px' })"></div>
+                <div v-html="generateBarcodeSVG(currentBarcodeItem.codigo, { scale: 2.4, height: 85, fontSize: 18, maxWidth: '360px' })"></div>
               </div>
 
               <!-- Cantidad Pendiente a Recepcionar (Destacada y Clara) -->
@@ -516,11 +513,9 @@ const cargarOrdenesPendientes = async () => {
   }
 }
 
-// Obtener código de barra para un ítem (prioriza EAN / codigoBarra sobre el código interno)
-const getProductBarcodeProperty = (item) => {
-  if (!item) return ''
-  if (typeof item === 'string') return item.trim()
-  return String(item.codigoBarra || item.codigo_barra || item.codigoProducto || item.codigo || '').trim()
+// Usar únicamente el código del producto como código de barra
+const getProductBarcodeProperty = (codigoProducto) => {
+  return String(codigoProducto || '').trim()
 }
 
 // Abrir Modal de Códigos de Barra para una orden agrupada
@@ -530,22 +525,18 @@ const openBarcodesModal = (grp) => {
   const mapProds = new Map()
   
   grp.items.forEach(it => {
-    const rawBarProp = getProductBarcodeProperty(it)
-    const eanProp = String(it.codigoBarra || it.codigo_barra || '').trim()
+    const rawBarProp = getProductBarcodeProperty(it.codigoProducto)
 
     if (!mapProds.has(it.codigoProducto)) {
       mapProds.set(it.codigoProducto, {
         codigo: it.codigoProducto,
         nombre: it.nombreProducto,
         cantidadPendiente: it.cantidadPendiente,
-        codigoBarra: eanProp || rawBarProp
+        codigoBarra: rawBarProp
       })
     } else {
       const existing = mapProds.get(it.codigoProducto)
       existing.cantidadPendiente += it.cantidadPendiente
-      if (!existing.codigoBarra && eanProp) {
-        existing.codigoBarra = eanProp
-      }
     }
   })
   
@@ -560,8 +551,7 @@ const openBarcodesModalForSingleItem = (item) => {
   if (grpMatch) {
     openBarcodesModal(grpMatch)
   } else {
-    const rawBarProp = getProductBarcodeProperty(item)
-    const eanProp = String(item.codigoBarra || item.codigo_barra || '').trim()
+    const rawBarProp = getProductBarcodeProperty(item.codigoProducto)
     
     selectedOrderForBarcodes.value = {
       ordenWms: item.ordenWms,
@@ -573,7 +563,7 @@ const openBarcodesModalForSingleItem = (item) => {
       codigo: item.codigoProducto,
       nombre: item.nombreProducto,
       cantidadPendiente: item.cantidadPendiente,
-      codigoBarra: eanProp || rawBarProp
+      codigoBarra: rawBarProp
     }]
     
     showBarcodeModal.value = true
@@ -591,14 +581,10 @@ const imprimirCodigosModal = () => {
   const prov = selectedOrderForBarcodes.value?.proveedor || '-'
 
   const itemsHtml = barcodeItems.value.map(it => {
-    const barCodeToPrint = it.codigoBarra || it.codigo
-    const svgCode = generateBarcodeSVG(barCodeToPrint, { scale: 2, height: 45 })
+    const svgCode = generateBarcodeSVG(it.codigo, { scale: 2, height: 45 })
     return `
       <div style="border: 2px solid #000; padding: 10px; text-align: center; page-break-inside: avoid; border-radius: 4px; background: #fff;">
-        <div style="display: flex; justify-content: space-between; font-size: 11px; font-weight: bold; font-family: monospace;">
-          <span>CÓD: ${it.codigo}</span>
-          ${it.codigoBarra && it.codigoBarra !== it.codigo ? `<span>EAN: ${it.codigoBarra}</span>` : ''}
-        </div>
+        <div style="font-size: 11px; font-weight: bold; font-family: monospace;">CÓDIGO: ${it.codigo}</div>
         <div style="font-size: 13px; font-weight: bold; font-family: sans-serif; margin: 4px 0 8px 0; color: #000;">${it.nombre}</div>
         <div>${svgCode}</div>
         <div style="font-size: 11px; font-weight: bold; margin-top: 6px; font-family: monospace; color: #d97706;">PENDIENTE: ${it.cantidadPendiente.toFixed(3)} kg/uds</div>

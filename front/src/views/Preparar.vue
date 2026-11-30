@@ -409,13 +409,10 @@
               <i class="ph ph-hand-pointing mr-1"></i> HAZ CLIC PARA VER EL SIGUIENTE
             </div>
 
-            <!-- Código del Producto y EAN (Code 128 / EAN) -->
+            <!-- Código del Producto (Code 128) -->
             <div class="flex-center-all gap-4 flex-wrap mt-1">
               <div class="barcode-label-text">
-                CÓDIGO: <span class="barcode-code-number">{{ currentBarcodeItem.codigo }}</span>
-              </div>
-              <div v-if="currentBarcodeItem.codigoBarra" class="barcode-label-text">
-                EAN: <span class="barcode-code-number text-success">{{ currentBarcodeItem.codigoBarra }}</span>
+                CÓDIGO PRODUCTO: <span class="barcode-code-number">{{ currentBarcodeItem.codigo }}</span>
               </div>
             </div>
 
@@ -426,7 +423,7 @@
 
             <!-- Código de Barras SVG Optimizado para Escáner en Pantalla -->
             <div class="barcode-svg-container">
-              <div v-html="generateBarcodeSVG(currentBarcodeItem.codigoBarra || currentBarcodeItem.codigo, { scale: 2.4, height: 85, fontSize: 18, maxWidth: '360px' })"></div>
+              <div v-html="generateBarcodeSVG(currentBarcodeItem.codigo, { scale: 2.4, height: 85, fontSize: 18, maxWidth: '360px' })"></div>
             </div>
 
             <!-- Cantidad Pedida (Destacada) -->
@@ -626,21 +623,14 @@ const openBarcodesModalForPedido = (pedido) => {
     const cod = String(it.codigo_producto || it.Producto?.codigo || '-').trim()
     if (!cod || cod === '-') return
     const nom = it.Producto?.nombre || it.nombre || cod
-    const ean = String(it.Producto?.codigo_barra || it.codigo_barra || '').trim()
     const cantDisp = formatCantidadItemDisplay(it)
 
     if (!mapProds.has(cod)) {
       mapProds.set(cod, {
         codigo: cod,
-        codigoBarra: ean,
         nombre: nom,
         cantidadDisplay: cantDisp
       })
-    } else {
-      const existing = mapProds.get(cod)
-      if (!existing.codigoBarra && ean) {
-        existing.codigoBarra = ean
-      }
     }
   })
 
@@ -658,14 +648,10 @@ const imprimirCodigosModal = () => {
   const sucursal = selectedPedidoForBarcodes.value?.sucursal || '-'
 
   const itemsHtml = barcodeItems.value.map(it => {
-    const barCodeToPrint = it.codigoBarra || it.codigo
-    const svgCode = generateBarcodeSVG(barCodeToPrint, { scale: 1.5, height: 40 })
+    const svgCode = generateBarcodeSVG(it.codigo, { scale: 1.5, height: 40 })
     return `
       <div style="border: 1.5px solid #000; padding: 6px 4px; text-align: center; page-break-inside: avoid; border-radius: 4px; background: #fff; display: flex; flex-direction: column; justify-content: space-between; min-height: 100px;">
-        <div style="display: flex; justify-content: space-between; font-size: 10px; font-weight: bold; font-family: monospace; color: #000;">
-          <span>CÓD: ${it.codigo}</span>
-          ${it.codigoBarra && it.codigoBarra !== it.codigo ? `<span>EAN: ${it.codigoBarra}</span>` : ''}
-        </div>
+        <div style="font-size: 10px; font-weight: bold; font-family: monospace; color: #000;">CÓD: ${it.codigo}</div>
         <div style="font-size: 11px; font-weight: bold; font-family: sans-serif; margin: 2px 0; color: #000; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${it.nombre}">${it.nombre}</div>
         <div style="margin: 2px 0;">${svgCode}</div>
         <div style="font-size: 10px; font-weight: bold; font-family: monospace; color: #d97706;">CANTIDAD: ${it.cantidadDisplay}</div>

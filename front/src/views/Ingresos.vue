@@ -494,14 +494,11 @@ const productosFiltrados = computed(() => {
   return productos.value.filter(p => String(p.proveedor_id) === String(selectedProveedorId.value))
 })
 
-// Producto seleccionado en el borrador activo (acepta código interno SKU o código de barra EAN)
+// Producto seleccionado en el borrador activo
 const draftSelectedProduct = computed(() => {
-  const code = draftRow.value.codigo.trim().toLowerCase()
+  const code = draftRow.value.codigo.trim()
   if (!code) return null
-  return productosFiltrados.value.find(p => 
-    (p.codigo && p.codigo.toLowerCase() === code) || 
-    (p.codigo_barra && p.codigo_barra.toLowerCase() === code)
-  )
+  return productosFiltrados.value.find(p => p.codigo.toLowerCase() === code.toLowerCase())
 })
 
 // PESO NETO CALCULADO DEL BORRADOR (DESCUENTO DE TARA SI CAJAS >= 1)
@@ -549,12 +546,8 @@ const onDraftPesoInput = () => {
 // NAVEGACIÓN CON TECLADO (ENTER)
 const onCodigoEnter = () => {
   if (!draftSelectedProduct.value) {
-    showAlert('Código o código de barras no válido o no pertenece a este proveedor.', 'error')
+    showAlert('Código de producto no válido o no pertenece a este proveedor.', 'error')
     return
-  }
-  // Si fue escaneado el código de barras EAN, normalizamos al código interno SKU
-  if (draftSelectedProduct.value.codigo && draftRow.value.codigo !== draftSelectedProduct.value.codigo) {
-    draftRow.value.codigo = draftSelectedProduct.value.codigo
   }
   pesoInputRef.value?.focus()
 }

@@ -1092,12 +1092,12 @@
                 <div class="barcode-box-control">
                   <div class="text-sm font-extrabold font-mono text-primary mb-1 tracking-wide">
                     <i class="ph ph-barcode text-base me-1 v-align-mid text-primary"></i>
-                    CÓDIGO BARRAS: {{ currentControlItem.codigo_barra || currentControlItem.codigo_producto }}
+                    CÓDIGO BARRAS: {{ currentControlItem.codigo_producto }}
                   </div>
                   
                   <div class="barcode-white-wrapper">
                     <div 
-                      v-html="generateBarcodeSVG(currentControlItem.codigo_barra || currentControlItem.codigo_producto)" 
+                      v-html="generateBarcodeSVG(currentControlItem.codigo_producto)" 
                       class="d-flex flex-center"
                     ></div>
                   </div>
@@ -1240,13 +1240,10 @@
                 <i class="ph ph-hand-pointing me-1"></i> HAZ CLIC PARA VER EL SIGUIENTE
               </div>
 
-              <!-- Código del Producto y EAN -->
+              <!-- Código del Producto (Code 128) -->
               <div class="d-flex flex-center gap-5 flex-wrap mt-1">
                 <div class="text-base font-black text-secondary tracking-wide text-uppercase">
-                  CÓDIGO: <span class="text-info font-mono text-xl">{{ currentBarcodeItem.codigo }}</span>
-                </div>
-                <div v-if="currentBarcodeItem.codigoBarra" class="text-base font-black text-secondary tracking-wide text-uppercase">
-                  EAN: <span class="text-success font-mono text-xl">{{ currentBarcodeItem.codigoBarra }}</span>
+                  CÓDIGO PRODUCTO: <span class="text-info font-mono text-xl">{{ currentBarcodeItem.codigo }}</span>
                 </div>
               </div>
 
@@ -1257,7 +1254,7 @@
 
               <!-- Código de Barras SVG Optimizado para Escáner en Pantalla -->
               <div class="barcode-svg-container mx-auto mb-4">
-                <div v-html="generateBarcodeSVG(currentBarcodeItem.codigoBarra || currentBarcodeItem.codigo, { scale: 2.4, height: 85, fontSize: 18, maxWidth: '360px' })"></div>
+                <div v-html="generateBarcodeSVG(currentBarcodeItem.codigo, { scale: 2.4, height: 85, fontSize: 18, maxWidth: '360px' })"></div>
               </div>
 
               <!-- Cantidad Pedida (Destacada) -->
@@ -1907,21 +1904,14 @@ const openBarcodesModalForPedido = (pedido) => {
     const cod = String(it.codigo_producto || it.Producto?.codigo || '-').trim()
     if (!cod || cod === '-') return
     const nom = it.Producto?.nombre || it.nombre || cod
-    const ean = String(it.Producto?.codigo_barra || it.codigo_barra || '').trim()
     const cantDisp = formatCantidadItemDisplay(it)
 
     if (!mapProds.has(cod)) {
       mapProds.set(cod, {
         codigo: cod,
-        codigoBarra: ean,
         nombre: nom,
         cantidadDisplay: cantDisp
       })
-    } else {
-      const existing = mapProds.get(cod)
-      if (!existing.codigoBarra && ean) {
-        existing.codigoBarra = ean
-      }
     }
   })
 
@@ -1939,14 +1929,10 @@ const imprimirCodigosModal = () => {
   const sucursal = selectedPedidoForBarcodes.value?.sucursal || '-'
 
   const itemsHtml = barcodeItems.value.map(it => {
-    const barCodeToPrint = it.codigoBarra || it.codigo
-    const svgCode = generateBarcodeSVG(barCodeToPrint, { scale: 1.5, height: 40 })
+    const svgCode = generateBarcodeSVG(it.codigo, { scale: 1.5, height: 40 })
     return `
       <div style="border: 1.5px solid #000; padding: 6px 4px; text-align: center; page-break-inside: avoid; border-radius: 4px; background: #fff; display: flex; flex-direction: column; justify-content: space-between; min-height: 100px;">
-        <div style="display: flex; justify-content: space-between; font-size: 10px; font-weight: bold; font-family: monospace; color: #000;">
-          <span>CÓD: ${it.codigo}</span>
-          ${it.codigoBarra && it.codigoBarra !== it.codigo ? `<span>EAN: ${it.codigoBarra}</span>` : ''}
-        </div>
+        <div style="font-size: 10px; font-weight: bold; font-family: monospace; color: #000;">CÓD: ${it.codigo}</div>
         <div style="font-size: 11px; font-weight: bold; font-family: sans-serif; margin: 2px 0; color: #000; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${it.nombre}">${it.nombre}</div>
         <div style="margin: 2px 0;">${svgCode}</div>
         <div style="font-size: 10px; font-weight: bold; font-family: monospace; color: #d97706;">CANTIDAD: ${it.cantidadDisplay}</div>
@@ -2929,8 +2915,7 @@ const printPedidoPdf = (pedido) => {
   const itemsHtml = itemsEnviadosFilter.map(item => {
     const cod = item.codigo_producto || '-'
     const nombre = item.Producto?.nombre || item.codigo_producto || 'Sin descripción'
-    const ean = item.Producto?.codigo_barra || item.codigo_barra || ''
-    const barCodeText = ean || item.codigo_producto || cod
+    const barCodeText = item.codigo_producto || cod
     
     const pesoVal = parseFloat(item.peso_enviado || 0)
     const fracVal = parseFloat(item.fraccion_enviada || 0)
@@ -2944,7 +2929,7 @@ const printPedidoPdf = (pedido) => {
     return `
       <div class="product-card">
         <div class="product-header">
-          <span class="product-code">CÓD: ${cod}${ean && ean !== cod ? ` | EAN: ${ean}` : ''}</span>
+          <span class="product-code">CÓD: ${cod}</span>
           <span class="product-kilos">${kilosDisplay}</span>
         </div>
         <div class="product-name">${nombre}</div>
