@@ -154,6 +154,7 @@
             <th class="th-cell w-col-date text-left">Fecha Alta</th>
             <th class="th-cell w-col-prov text-left">Proveedor</th>
             <th class="th-cell w-col-code text-center">Código</th>
+            <th class="th-cell w-col-code text-center">EAN</th>
             <th class="th-cell w-col-prod text-left">Producto</th>
             <th class="th-cell w-col-qty text-right">Esperada</th>
             <th class="th-cell w-col-qty text-right">Recibida</th>
@@ -184,6 +185,12 @@
               <span class="badge font-mono font-extrabold badge-code">
                 {{ item.codigoProducto }}
               </span>
+            </td>
+            <td class="td-cell text-center td-code-cell">
+              <span v-if="item.codigoBarra" class="font-mono font-bold text-xs text-success">
+                {{ item.codigoBarra }}
+              </span>
+              <span v-else class="text-xs text-muted">-</span>
             </td>
             <td class="td-cell td-prod-name font-bold">
               {{ item.nombreProducto }}
@@ -257,6 +264,7 @@
           <thead>
             <tr class="subtable-head-row">
               <th class="subtable-th text-center">Código</th>
+              <th class="subtable-th text-center">EAN</th>
               <th class="subtable-th text-left">Producto</th>
               <th class="subtable-th text-right">Esperada</th>
               <th class="subtable-th text-right">Recibida</th>
@@ -267,6 +275,9 @@
             <tr v-for="it in grp.items" :key="it.id" class="subtable-row">
               <td class="subtable-td text-center font-mono font-extrabold">
                 {{ it.codigoProducto }}
+              </td>
+              <td class="subtable-td text-center font-mono font-bold text-success">
+                {{ it.codigoBarra || '-' }}
               </td>
               <td class="subtable-td font-bold">
                 {{ it.nombreProducto }}
@@ -353,10 +364,13 @@
                 <i class="ph ph-hand-pointing me-1"></i> HAZ CLIC PARA VER EL SIGUIENTE
               </div>
 
-              <!-- Código del Producto (Code 128) -->
+              <!-- Código del Producto y EAN (Code 128) -->
               <div class="flex-center gap-6 flex-wrap mt-1">
                 <div class="text-lg font-black text-muted text-uppercase">
-                  CÓDIGO PRODUCTO: <span class="text-info font-mono text-xl">{{ currentBarcodeItem.codigo }}</span>
+                  CÓDIGO: <span class="text-info font-mono text-xl">{{ currentBarcodeItem.codigo }}</span>
+                </div>
+                <div v-if="currentBarcodeItem.codigoBarra" class="text-lg font-black text-muted text-uppercase">
+                  EAN: <span class="text-success font-mono text-xl">{{ currentBarcodeItem.codigoBarra }}</span>
                 </div>
               </div>
 
@@ -367,7 +381,7 @@
 
               <!-- Código de Barras SVG Optimizado para Escáner en Pantalla -->
               <div class="barcode-svg-container mx-auto mb-3">
-                <div v-html="generateBarcodeSVG(currentBarcodeItem.codigo, { scale: 2.4, height: 85, fontSize: 18, maxWidth: '360px' })"></div>
+                <div v-html="generateBarcodeSVG(currentBarcodeItem.codigoBarra || currentBarcodeItem.codigo, { scale: 2.4, height: 85, fontSize: 18, maxWidth: '360px' })"></div>
               </div>
 
               <!-- Cantidad Pendiente a Recepcionar (Destacada y Clara) -->
@@ -513,9 +527,11 @@ const cargarOrdenesPendientes = async () => {
   }
 }
 
-// Usar únicamente el código del producto como código de barra
-const getProductBarcodeProperty = (codigoProducto) => {
-  return String(codigoProducto || '').trim()
+// Obtener código de barra de un ítem (toma el valor EAN/codigoBarra que viene en la tabla)
+const getProductBarcodeProperty = (item) => {
+  if (!item) return ''
+  if (typeof item === 'string') return item.trim()
+  return String(item.codigoBarra || item.codigo_barra || '').trim()
 }
 
 // Abrir Modal de Códigos de Barra para una orden agrupada
@@ -525,18 +541,21 @@ const openBarcodesModal = (grp) => {
   const mapProds = new Map()
   
   grp.items.forEach(it => {
-    const rawBarProp = getProductBarcodeProperty(it.codigoProducto)
+    const eanProp = getProductBarcodeProperty(it)
 
     if (!mapProds.has(it.codigoProducto)) {
       mapProds.set(it.codigoProducto, {
         codigo: it.codigoProducto,
         nombre: it.nombreProducto,
         cantidadPendiente: it.cantidadPendiente,
-        codigoBarra: rawBarProp
+        codigoBarra: eanProp
       })
     } else {
       const existing = mapProds.get(it.codigoProducto)
       existing.cantidadPendiente += it.cantidadPendiente
+      if (!existing.codigoBarra && eanProp) {
+        existing.codigoBarra = eanProp
+      }
     }
   })
   
@@ -551,7 +570,7 @@ const openBarcodesModalForSingleItem = (item) => {
   if (grpMatch) {
     openBarcodesModal(grpMatch)
   } else {
-    const rawBarProp = getProductBarcodeProperty(item.codigoProducto)
+    const eanProp = getProductBarcodeProperty(item)
     
     selectedOrderForBarcodes.value = {
       ordenWms: item.ordenWms,
@@ -563,7 +582,7 @@ const openBarcodesModalForSingleItem = (item) => {
       codigo: item.codigoProducto,
       nombre: item.nombreProducto,
       cantidadPendiente: item.cantidadPendiente,
-      codigoBarra: rawBarProp
+      codigoBarra: eanProp
     }]
     
     showBarcodeModal.value = true
@@ -581,10 +600,14 @@ const imprimirCodigosModal = () => {
   const prov = selectedOrderForBarcodes.value?.proveedor || '-'
 
   const itemsHtml = barcodeItems.value.map(it => {
-    const svgCode = generateBarcodeSVG(it.codigo, { scale: 2, height: 45 })
+    const barCodeToPrint = it.codigoBarra || it.codigo
+    const svgCode = generateBarcodeSVG(barCodeToPrint, { scale: 2, height: 45 })
     return `
       <div style="border: 2px solid #000; padding: 10px; text-align: center; page-break-inside: avoid; border-radius: 4px; background: #fff;">
-        <div style="font-size: 11px; font-weight: bold; font-family: monospace;">CÓDIGO: ${it.codigo}</div>
+        <div style="display: flex; justify-content: space-between; font-size: 11px; font-weight: bold; font-family: monospace;">
+          <span>CÓD: ${it.codigo}</span>
+          ${it.codigoBarra ? `<span>EAN: ${it.codigoBarra}</span>` : ''}
+        </div>
         <div style="font-size: 13px; font-weight: bold; font-family: sans-serif; margin: 4px 0 8px 0; color: #000;">${it.nombre}</div>
         <div>${svgCode}</div>
         <div style="font-size: 11px; font-weight: bold; margin-top: 6px; font-family: monospace; color: #d97706;">PENDIENTE: ${it.cantidadPendiente.toFixed(3)} kg/uds</div>

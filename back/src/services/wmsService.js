@@ -2390,6 +2390,33 @@ const obtenerOrdenesIngresoPendientesWMS = async (filtros = {}, opts = {}) => {
     };
   }).filter(i => i.cantidadPendiente > 0);
 
+  // Buscar codigo_barra en la tabla local de productos leyendo el nombre exacto del producto (y respaldo por código)
+  const mapaPorNombre = new Map();
+  const mapaPorCodigo = new Map();
+  if (items.length > 0) {
+    try {
+      const prods = await Producto.findAll({
+        attributes: ['codigo', 'nombre', 'codigo_barra']
+      });
+      prods.forEach(p => {
+        const cb = String(p.codigo_barra || '').trim();
+        if (!cb) return;
+        const nomNorm = String(p.nombre || '').trim().toUpperCase();
+        const codNorm = String(p.codigo || '').trim();
+        if (nomNorm) mapaPorNombre.set(nomNorm, cb);
+        if (codNorm) mapaPorCodigo.set(codNorm, cb);
+      });
+    } catch (errDb) {
+      console.warn('[wmsService] No se pudieron cargar codigos de barra locales:', errDb.message);
+    }
+  }
+
+  items.forEach(it => {
+    const nomNorm = String(it.nombreProducto || '').trim().toUpperCase();
+    const codNorm = String(it.codigoProducto || '').trim();
+    it.codigoBarra = mapaPorNombre.get(nomNorm) || mapaPorCodigo.get(codNorm) || '';
+  });
+
   const ordenesMap = new Map();
   items.forEach(item => {
     if (!ordenesMap.has(item.ordenWms)) {
