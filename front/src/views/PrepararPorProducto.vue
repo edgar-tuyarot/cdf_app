@@ -379,8 +379,13 @@
               PRODUCTO: <strong class="text-primary-color">{{ selectedProducto.nombre }}</strong>
             </div>
 
+            <div class="flex-center-all gap-4 my-2 text-sm">
+              <span>CÓDIGO: <strong class="font-mono">{{ selectedProducto.codigo }}</strong></span>
+              <span v-if="selectedProducto.codigo_barra">EAN: <strong class="text-success font-mono">{{ selectedProducto.codigo_barra }}</strong></span>
+            </div>
+
             <div class="barcode-svg-container my-3">
-              <div v-html="generateBarcodeSVG(selectedProducto.codigo, { scale: 2.4, height: 85, fontSize: 18, maxWidth: '380px' })"></div>
+              <div v-html="generateBarcodeSVG(selectedProducto.codigo_barra || selectedProducto.codigo, { scale: 2.4, height: 85, fontSize: 18, maxWidth: '380px' })"></div>
             </div>
 
             <div class="text-xs text-secondary mt-2">
@@ -545,6 +550,7 @@ const productosList = computed(() => {
       if (!map.has(cod)) {
         map.set(cod, {
           codigo: cod,
+          codigo_barra: item.Producto?.codigo_barra || item.codigo_barra || '',
           nombre: item.Producto?.nombre || cod,
           peso_pieza: pesoPieza,
           peso_fraccion: pesoFrac,

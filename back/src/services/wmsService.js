@@ -2390,6 +2390,29 @@ const obtenerOrdenesIngresoPendientesWMS = async (filtros = {}, opts = {}) => {
     };
   }).filter(i => i.cantidadPendiente > 0);
 
+  // Obtener códigos de barras EAN locales de los productos
+  const codigos = [...new Set(items.map(i => i.codigoProducto).filter(c => c && c !== '-'))];
+  const mapaEan = new Map();
+  if (codigos.length > 0) {
+    try {
+      const prods = await Producto.findAll({
+        where: { codigo: codigos },
+        attributes: ['codigo', 'codigo_barra']
+      });
+      prods.forEach(p => {
+        if (p.codigo) {
+          mapaEan.set(String(p.codigo).trim(), String(p.codigo_barra || '').trim());
+        }
+      });
+    } catch (errDb) {
+      console.warn('[wmsService] No se pudieron cargar codigos de barra locales:', errDb.message);
+    }
+  }
+
+  items.forEach(it => {
+    it.codigoBarra = mapaEan.get(it.codigoProducto) || '';
+  });
+
   const ordenesMap = new Map();
   items.forEach(item => {
     if (!ordenesMap.has(item.ordenWms)) {

@@ -60,6 +60,11 @@
               <span class="custom-combobox-item-label" :title="getItemLabel(item)">
                 {{ getItemLabel(item) }}
               </span>
+
+              <!-- Badge EAN si existe -->
+              <span v-if="item.codigo_barra" class="text-xs text-muted font-mono" style="margin-left: 8px; opacity: 0.8; white-space: nowrap;">
+                EAN: {{ item.codigo_barra }}
+              </span>
             </div>
           </div>
 
@@ -264,8 +269,9 @@ const filteredItems = computed(() => {
     const item = props.items[i]
     const val = getItemValue(item).toLowerCase()
     const lbl = getItemLabel(item).toLowerCase()
+    const ean = item && item.codigo_barra ? String(item.codigo_barra).toLowerCase() : ''
 
-    if (val.includes(q) || lbl.includes(q)) {
+    if (val.includes(q) || lbl.includes(q) || (ean && ean.includes(q))) {
       results.push(item)
       if (results.length >= props.maxItems) break
     }

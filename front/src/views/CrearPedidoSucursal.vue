@@ -519,7 +519,10 @@ const printCatalog = () => {
 
     tableRows += `
       <tr>
-        <td style="font-family: monospace; font-weight: bold; border: 1px solid #000; padding: 6px; text-align: center; font-size: 11px;">${p.codigo}</td>
+        <td style="font-family: monospace; font-weight: bold; border: 1px solid #000; padding: 6px; text-align: center; font-size: 11px;">
+          ${p.codigo}
+          ${p.codigo_barra ? `<div style="font-size: 9px; font-weight: normal; color: #475569;">EAN: ${p.codigo_barra}</div>` : ''}
+        </td>
         <td style="border: 1px solid #000; padding: 6px; font-weight: bold; font-size: 11px;">
           ${p.nombre}
           ${isFrac ? '<span style="font-size: 8px; border: 1px solid #000; padding: 1px 3px; margin-left: 4px; border-radius: 0; background-color: #eee;">FRAC</span>' : ''}
