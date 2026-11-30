@@ -381,7 +381,7 @@
 
               <!-- Código de Barras SVG Optimizado para Escáner en Pantalla -->
               <div class="barcode-svg-container mx-auto mb-3">
-                <div v-html="generateBarcodeSVG(currentBarcodeItem.codigoBarra || currentBarcodeItem.codigo, { scale: 2.4, height: 85, fontSize: 18, maxWidth: '360px' })"></div>
+                <div v-html="generateBarcodeSVG(currentBarcodeItem.codigoBarra || currentBarcodeItem.codigo, { scale: 2, height: 85, fontSize: 18, maxWidth: '100%' })"></div>
               </div>
 
               <!-- Cantidad Pendiente a Recepcionar (Destacada y Clara) -->
@@ -1073,7 +1073,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   width: 100%;
-  max-width: 440px;
+  max-width: 500px;
   margin: 0 auto 16px auto;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
 }
