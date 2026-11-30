@@ -1300,7 +1300,10 @@
           <div class="bg-secondary p-3 border-b-subtle text-sm flex-between-center flex-wrap gap-2 flex-shrink-0">
             <div>
               <strong>Pedido:</strong> <span class="font-mono font-bold text-danger">{{ selectedPedido?.codigo }}</span>
-              <span class="ms-4"><strong>Sucursal:</strong> {{ selectedPedido?.sucursal || '-' }}</span>
+              <span class="ms-4">
+                <strong>Sucursal:</strong> {{ selectedPedido?.sucursal || '-' }}
+                <span v-if="vincularDepotLabel" class="badge badge-info ms-2 font-mono text-xs">{{ vincularDepotLabel }}</span>
+              </span>
             </div>
             <div>
               <strong>Fecha Pedido:</strong> {{ formatDate(selectedPedido?.fecha) }}
@@ -2176,7 +2179,19 @@ const getDiferenciaColorClass = (diff) => {
   return 'text-danger'
 }
 
-const openVincularModal = (pedido) => {
+const vincularSucursalObj = computed(() => {
+  const sucName = String(selectedPedido.value?.sucursal || '').trim().toUpperCase()
+  if (!sucName || !Array.isArray(listSucursales.value)) return null
+  return listSucursales.value.find(s => String(s.sucursal || '').trim().toUpperCase() === sucName) || null
+})
+
+const vincularDepotLabel = computed(() => {
+  const num = vincularSucursalObj.value?.numero
+  if (num === null || num === undefined || num === '') return ''
+  return `DEPOT ${String(num).trim().padStart(3, '0')}`
+})
+
+const openVincularModal = async (pedido) => {
   if (!pedido) return
   vincularOrdenInput.value = pedido.wms_orden_egreso || ''
   ordenSeleccionadaObj.value = null
@@ -2188,6 +2203,17 @@ const openVincularModal = (pedido) => {
   vincularFechaHasta.value = d
 
   showVincularModal.value = true
+
+  if (listSucursales.value.length === 0) {
+    try {
+      const sRes = await fetch('/api/sucursales')
+      if (sRes.ok) {
+        listSucursales.value = await sRes.json()
+      }
+    } catch (e) {
+      console.warn('No se pudieron cargar sucursales para filtro DEPOT:', e)
+    }
+  }
 }
 
 const seleccionarOrdenParaVincular = (orden) => {
@@ -2205,26 +2231,57 @@ const consultarEgresosBlockParaVincular = async () => {
   vincularOrdenesList.value = []
 
   try {
+    if (listSucursales.value.length === 0) {
+      try {
+        const sRes = await fetch('/api/sucursales')
+        if (sRes.ok) {
+          listSucursales.value = await sRes.json()
+        }
+      } catch (e) {
+        console.warn('No se pudieron cargar sucursales:', e)
+      }
+    }
+
     const params = new URLSearchParams()
     if (vincularSiteId.value) params.append('siteId', vincularSiteId.value)
     if (vincularFechaDesde.value) params.append('fechaDesde', vincularFechaDesde.value)
     if (vincularFechaHasta.value) params.append('fechaHasta', vincularFechaHasta.value)
-    params.append('tipoComprobante', 'TODOS')
+    params.append('tipoComprobante', 'Egreso desde sucursal a otra SUC o al CD')
 
     const res = await fetch(`/api/wms/ordenes-egreso?${params.toString()}`)
     if (res.ok) {
       const data = await res.json()
       if (data.ok && Array.isArray(data.ordenes)) {
-        let filtradas = data.ordenes
-        if (vincularOrdenInput.value.trim()) {
-          const q = vincularOrdenInput.value.trim().toUpperCase()
+        // 1. Filtrar estrictamente por tipo de documento
+        let filtradas = data.ordenes.filter(o =>
+          String(o.documento || '').trim().toUpperCase().includes('EGRESO DESDE SUCURSAL A OTRA SUC O AL CD')
+        )
+
+        // 2. Filtrar por destino DEPOT 0xx / DEPOT 00x según el número de sucursal del pedido
+        const numSuc = vincularSucursalObj.value?.numero
+        if (numSuc !== null && numSuc !== undefined && numSuc !== '') {
+          const numStr = String(numSuc).trim()
+          const depotRegex = new RegExp(`DEPOT\\s*0*${numStr}(?!\\d)`, 'i')
+          filtradas = filtradas.filter(o => depotRegex.test(String(o.destino || '')))
+        }
+
+        // 3. Filtro adicional si el usuario tipeó algo en el buscador
+        const textoBusqueda = vincularOrdenInput.value.trim()
+        if (textoBusqueda) {
+          const q = textoBusqueda.toUpperCase()
           filtradas = filtradas.filter(o => 
             String(o.orden).toUpperCase().includes(q) ||
             String(o.documento || '').toUpperCase().includes(q) ||
             String(o.destino || '').toUpperCase().includes(q)
           )
         }
+
         vincularOrdenesList.value = filtradas
+
+        // Seleccionar automáticamente si queda una sola orden coincidente
+        if (filtradas.length === 1 && !textoBusqueda) {
+          seleccionarOrdenParaVincular(filtradas[0])
+        }
       }
     }
   } catch (error) {
