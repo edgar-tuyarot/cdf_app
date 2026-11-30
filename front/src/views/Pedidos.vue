@@ -1337,37 +1337,21 @@
                   <i class="ph ph-magnifying-glass" v-else></i>
                   Buscar en Block
                 </button>
-              </div>
-              <small class="text-muted text-xs mt-1 d-block">
-                Puedes tipear directamente el número de orden de egreso de Block y vincular, o presionar "Buscar en Block" para consultar las órdenes disponibles.
-              </small>
-            </div>
-
-            <!-- Filtros rápidos para buscar egresos de Block si el usuario no recuerda el número exacto -->
-            <div class="card-filter-box">
-              <div class="text-xs font-extrabold text-secondary text-uppercase mb-2 flex-between-center">
-                <span><i class="ph ph-calendar"></i> Búsqueda por Rango de Fechas en Block</span>
-                <span class="font-normal text-none text-xs">Site: {{ vincularSiteId }}</span>
-              </div>
-              <div class="grid-date-search-row">
-                <div>
-                  <label class="text-xs font-bold d-block mb-0">Desde</label>
-                  <input type="date" v-model="vincularFechaDesde" class="form-control h-30 text-xs" />
-                </div>
-                <div>
-                  <label class="text-xs font-bold d-block mb-0">Hasta</label>
-                  <input type="date" v-model="vincularFechaHasta" class="form-control h-30 text-xs" />
-                </div>
                 <button 
                   type="button" 
-                  class="btn btn-secondary h-30 px-3 text-xs font-bold d-flex items-center gap-1" 
+                  class="btn btn-secondary h-38 px-3 font-bold d-flex items-center gap-1 nowrap" 
                   @click="consultarEgresosBlockParaVincular"
                   :disabled="loadingBusquedaBlock"
+                  title="Listar órdenes de los últimos 15 días"
                 >
                   <i class="ph ph-spinner spinner" v-if="loadingBusquedaBlock"></i>
-                  <i class="ph ph-list-magnifying-glass" v-else></i> Listar
+                  <i class="ph ph-list-magnifying-glass" v-else></i>
+                  Listar
                 </button>
               </div>
+              <small class="text-muted text-xs mt-1 d-block">
+                Puedes tipear directamente el número de orden de egreso de Block y vincular, o presionar "Listar" para ver las órdenes de los últimos 15 días (Site: {{ vincularSiteId }}).
+              </small>
             </div>
 
             <!-- Lista de Egresos Encontrados en Block -->
@@ -2191,6 +2175,16 @@ const vincularDepotLabel = computed(() => {
   return `DEPOT ${String(num).trim().padStart(3, '0')}`
 })
 
+const getRangoUltimos15Dias = () => {
+  const hoy = new Date()
+  const hace15 = new Date(hoy)
+  hace15.setDate(hoy.getDate() - 15)
+  return {
+    desde: hace15.toISOString().split('T')[0],
+    hasta: hoy.toISOString().split('T')[0]
+  }
+}
+
 const openVincularModal = async (pedido) => {
   if (!pedido) return
   vincularOrdenInput.value = pedido.wms_orden_egreso || ''
@@ -2198,9 +2192,9 @@ const openVincularModal = async (pedido) => {
   vincularOrdenesList.value = []
   busquedaRealizada.value = false
 
-  const d = pedido.fecha ? String(pedido.fecha).split('T')[0] : new Date().toISOString().split('T')[0]
-  vincularFechaDesde.value = d
-  vincularFechaHasta.value = d
+  const rango = getRangoUltimos15Dias()
+  vincularFechaDesde.value = rango.desde
+  vincularFechaHasta.value = rango.hasta
 
   showVincularModal.value = true
 
@@ -2242,10 +2236,11 @@ const consultarEgresosBlockParaVincular = async () => {
       }
     }
 
+    const rango = getRangoUltimos15Dias()
     const params = new URLSearchParams()
     if (vincularSiteId.value) params.append('siteId', vincularSiteId.value)
-    if (vincularFechaDesde.value) params.append('fechaDesde', vincularFechaDesde.value)
-    if (vincularFechaHasta.value) params.append('fechaHasta', vincularFechaHasta.value)
+    params.append('fechaDesde', rango.desde)
+    params.append('fechaHasta', rango.hasta)
     params.append('tipoComprobante', 'Egreso desde sucursal a otra SUC o al CD')
 
     const res = await fetch(`/api/wms/ordenes-egreso?${params.toString()}`)
