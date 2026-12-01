@@ -63,7 +63,8 @@
             type="button" 
             class="btn btn-success btn-sm fw-bold px-3" 
             @click="guardarTodoElProducto"
-            :disabled="saving"
+            :disabled="saving || excedeStockTotal"
+            :title="excedeStockTotal ? 'El total asignado excede el stock disponible' : 'Guardar preparación'"
           >
             {{ saving ? 'Guardando...' : '💾 Guardar' }}
           </button>
@@ -87,18 +88,21 @@
         </div>
         <div class="detail-chip">
           <span class="chip-label">Asignado:</span>
-          <span class="chip-val" :class="totalAsignadoEnTiempoReal > 0 ? 'text-success fw-bold' : 'text-muted'">
+          <span class="chip-val" :class="excedeStockTotal ? 'text-danger fw-bold' : (totalAsignadoEnTiempoReal > 0 ? 'text-success fw-bold' : 'text-muted')">
             {{ totalAsignadoEnTiempoReal.toFixed(3) }} kg
+            <span v-if="excedeStockTotal" class="ms-1">(Excede Stock)</span>
           </span>
         </div>
       </div>
     </div>
 
-    <!-- Alertas Flotantes -->
-    <div v-if="alert.show" :class="['alert-box mb-3 animate-fade', alert.type]">
-      <i :class="alert.type === 'error' ? 'ph ph-warning-circle' : 'ph ph-check-circle'"></i>
-      <span>{{ alert.message }}</span>
-    </div>
+    <!-- Alertas / Toast Flotante -->
+    <Teleport to="body">
+      <div v-if="alert.show" :class="['alert-box toast-floating-alert animate-fade', alert.type]">
+        <i :class="alert.type === 'error' ? 'ph ph-warning-circle' : 'ph ph-check-circle'"></i>
+        <span>{{ alert.message }}</span>
+      </div>
+    </Teleport>
 
     <!-- Contenedor Maestro-Detalle -->
     <div class="master-detail-container">
@@ -229,9 +233,10 @@
               :key="suc.id_pedido"
               class="sucursal-card"
               :class="{
-                'card-ready': suc.input_kilos > 0,
+                'card-ready': suc.input_kilos > 0 && !isSucursalExcedida(suc, index),
                 'card-ss': suc.input_sin_stock,
-                'card-ne': suc.input_no_envia
+                'card-ne': suc.input_no_envia,
+                'card-stock-exceeded': isSucursalExcedida(suc, index)
               }"
             >
               <!-- Fila 1: Datos de la sucursal y pedido -->
@@ -240,6 +245,7 @@
                   <span class="sucursal-num">{{ index + 1 }}</span>
                   <span class="sucursal-name">{{ suc.sucursal }}</span>
                   <span class="sucursal-order-tag">{{ suc.codigo_pedido }}</span>
+                  <span v-if="isSucursalExcedida(suc, index)" class="badge-stock-exceeded">Excede stock</span>
                 </div>
                 <div class="sucursal-demand-badge">
                   <span class="demand-label">Pedido:</span>
@@ -251,7 +257,7 @@
               <div class="sucursal-card-controls">
                 
                 <!-- Input de Kilos con sufijo kg -->
-                <div class="kg-input-box" :class="{ 'disabled-box': suc.input_sin_stock || suc.input_no_envia }">
+                <div class="kg-input-box" :class="{ 'disabled-box': suc.input_sin_stock || suc.input_no_envia, 'input-exceeded-box': isSucursalExcedida(suc, index) }">
                   <input 
                     type="number" 
                     step="0.001" 
@@ -261,6 +267,7 @@
                     class="kg-input"
                     :placeholder="suc.input_sin_stock ? 'S/S' : (suc.input_no_envia ? 'N/E' : '0.000')"
                     @focus="$event.target.select()"
+                    @input="onKilosInput(suc)"
                   />
                   <span class="kg-suffix">kg</span>
                 </div>
@@ -329,7 +336,8 @@
                 type="button" 
                 class="btn-save-main"
                 @click="guardarTodoElProducto"
-                :disabled="saving"
+                :disabled="saving || excedeStockTotal"
+                :title="excedeStockTotal ? 'El total asignado excede el stock disponible' : 'Guardar todo el producto'"
               >
                 <i class="ph ph-spinner spinner" v-if="saving"></i>
                 <span v-else>💾 Guardar Todo ({{ selectedProducto.sucursales.length }} suc)</span>
@@ -625,6 +633,48 @@ const totalAsignadoEnTiempoReal = computed(() => {
   }, 0)
 })
 
+const stockDisponibleProducto = computed(() => {
+  if (!selectedProducto.value || selectedProducto.value.stock === undefined || selectedProducto.value.stock === null) {
+    return null
+  }
+  return Math.max(0, parseFloat(selectedProducto.value.stock) || 0)
+})
+
+const excedeStockTotal = computed(() => {
+  if (stockDisponibleProducto.value === null) return false
+  return totalAsignadoEnTiempoReal.value > (stockDisponibleProducto.value + 0.0005)
+})
+
+const isSucursalExcedida = (suc, index) => {
+  if (!excedeStockTotal.value || !selectedProducto.value) return false
+  if (suc.input_sin_stock || suc.input_no_envia) return false
+  const valActual = parseFloat(suc.input_kilos) || 0
+  if (valActual <= 0) return false
+
+  let acumulado = 0
+  const list = selectedProducto.value.sucursales
+  for (let i = 0; i <= index && i < list.length; i++) {
+    const item = list[i]
+    if (!item.input_sin_stock && !item.input_no_envia) {
+      acumulado += parseFloat(item.input_kilos) || 0
+    }
+  }
+  return acumulado > (stockDisponibleProducto.value + 0.0005)
+}
+
+const onKilosInput = (suc) => {
+  if (!suc) return
+  if (parseFloat(suc.input_kilos) < 0) {
+    suc.input_kilos = 0
+  }
+  if (excedeStockTotal.value) {
+    showAlert(
+      `Se excede el stock disponible (${stockDisponibleProducto.value.toFixed(3)} kg). Asignado entre sucursales: ${totalAsignadoEnTiempoReal.value.toFixed(3)} kg.`,
+      'error'
+    )
+  }
+}
+
 const currentIndex = computed(() => {
   if (!selectedProducto.value) return -1
   return filteredProductos.value.findIndex(p => p.codigo === selectedProducto.value.codigo)
@@ -714,6 +764,7 @@ const autocompletarKilosSucursal = (suc) => {
 
   if (estimado > 0) {
     suc.input_kilos = parseFloat(estimado.toFixed(3))
+    onKilosInput(suc)
   } else {
     showAlert('No hay peso de referencia para este producto.', 'info')
   }
@@ -727,6 +778,14 @@ const limpiarFilaSucursal = (suc) => {
 
 const guardarTodoElProducto = async () => {
   if (!selectedProducto.value) return
+
+  if (excedeStockTotal.value) {
+    showAlert(
+      `No se puede guardar: el total asignado (${totalAsignadoEnTiempoReal.value.toFixed(3)} kg) excede el stock disponible (${stockDisponibleProducto.value.toFixed(3)} kg).`,
+      'error'
+    )
+    return
+  }
 
   const prod = selectedProducto.value
   const itemsToSave = prod.sucursales.map(s => {
@@ -1328,5 +1387,40 @@ onMounted(() => {
   border-radius: 8px;
   height: 100%;
   min-height: 250px;
+}
+
+.sucursal-card.card-stock-exceeded {
+  border: 2px solid #ef4444 !important;
+  background: rgba(239, 68, 68, 0.14) !important;
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.2);
+}
+
+.kg-input-box.input-exceeded-box {
+  border-color: #ef4444 !important;
+  background: rgba(239, 68, 68, 0.1) !important;
+}
+
+.kg-input-box.input-exceeded-box .kg-input {
+  color: #fca5a5 !important;
+}
+
+.badge-stock-exceeded {
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.toast-floating-alert {
+  position: fixed;
+  top: 1rem;
+  right: 1rem;
+  z-index: 9999;
+  max-width: 440px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
 </style>
