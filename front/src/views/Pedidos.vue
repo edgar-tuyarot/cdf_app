@@ -2051,16 +2051,6 @@ const onPageSizeChange = () => {
   fetchPedidos()
 }
 
-let searchDebounceTimer = null
-watch(searchQuery, () => {
-  if (!isServerPaginated.value) return
-  if (searchDebounceTimer) clearTimeout(searchDebounceTimer)
-  searchDebounceTimer = setTimeout(() => {
-    currentPage.value = 1
-    fetchPedidos()
-  }, 350)
-})
-
 watch(statusFilter, (newVal, oldVal) => {
   if (newVal !== oldVal) {
     currentPage.value = 1
@@ -2805,6 +2795,16 @@ const handleCreateProductInput = (selectedItem) => {
 const searchQuery = ref('')
 const sortKey = ref('fecha')
 const sortOrder = ref(-1) // Más recientes primero por defecto
+
+let searchDebounceTimer = null
+watch(searchQuery, () => {
+  if (!isServerPaginated.value) return
+  if (searchDebounceTimer) clearTimeout(searchDebounceTimer)
+  searchDebounceTimer = setTimeout(() => {
+    currentPage.value = 1
+    fetchPedidos()
+  }, 350)
+})
 
 // Mensajes interactivos
 const showAlert = (msg, type = 'success') => {
