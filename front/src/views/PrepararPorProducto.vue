@@ -50,7 +50,7 @@
           <span class="badge-prod-code font-mono">{{ selectedProducto.codigo }}</span>
         </div>
 
-        <div class="flex-center-gap-2">
+        <div class="detail-actions-group">
           <button 
             type="button" 
             class="btn btn-secondary btn-sm" 
@@ -872,6 +872,14 @@ onMounted(() => {
   background: var(--bg-secondary);
   border: 1px solid var(--bevel-dark);
   border-radius: 8px;
+  padding: 0.85rem 1rem !important;
+  margin-bottom: 0.75rem !important;
+}
+
+.detail-actions-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .btn-back-mobile {
@@ -885,33 +893,35 @@ onMounted(() => {
   color: var(--text-primary);
   font-weight: 800;
   font-size: 0.95rem;
-  padding: 0.2rem 0.5rem;
+  padding: 0.25rem 0.6rem;
   border-radius: 5px;
 }
 
 .prod-detail-title {
-  font-size: 1.05rem;
+  font-size: 1.15rem;
   font-weight: 800;
   color: var(--text-primary);
-  line-height: 1.25;
+  line-height: 1.3;
+  margin-top: 0.35rem !important;
 }
 
 .detail-chips-row {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.65rem;
   flex-wrap: wrap;
+  margin-top: 0.65rem !important;
 }
 
 .detail-chip {
   background: var(--bg-primary);
   border: 1px solid var(--bevel-dark);
-  border-radius: 5px;
-  padding: 0.2rem 0.5rem;
-  font-size: 0.75rem;
+  border-radius: 6px;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.9rem;
   display: flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: 0.4rem;
 }
 
 .chip-label {
@@ -920,7 +930,8 @@ onMounted(() => {
 }
 
 .chip-val {
-  font-weight: 700;
+  font-size: 1rem;
+  font-weight: 800;
 }
 
 .text-amber {
@@ -1100,7 +1111,7 @@ onMounted(() => {
   background: var(--bg-secondary);
   border: 1px solid var(--bevel-dark);
   border-radius: 7px;
-  padding: 0.5rem 0.65rem;
+  padding: 0.75rem 0.9rem;
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
@@ -1184,7 +1195,7 @@ onMounted(() => {
 .sucursal-card-controls {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.5rem;
 }
 
 .kg-input-box {
