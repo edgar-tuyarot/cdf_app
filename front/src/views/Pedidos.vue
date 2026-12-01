@@ -131,6 +131,40 @@
               </tbody>
             </table>
           </div>
+
+          <!-- Barra de Paginación (Pedidos Históricos / Todos) -->
+          <div v-if="isServerPaginated && !loading" class="pagination-bar">
+            <div class="pagination-info text-xs">
+              Mostrando <strong>{{ paginationFrom }} - {{ paginationTo }}</strong> de <strong>{{ totalItems }}</strong> pedidos
+            </div>
+            <div class="pagination-controls">
+              <div class="page-size-selector text-xs">
+                <label for="pedidosPageSize">Mostrar:</label>
+                <select id="pedidosPageSize" v-model.number="pageSize" @change="onPageSizeChange" class="page-size-dropdown">
+                  <option :value="25">25</option>
+                  <option :value="50">50</option>
+                  <option :value="100">100</option>
+                </select>
+              </div>
+              <div class="page-buttons">
+                <button type="button" class="btn-page" :disabled="currentPage <= 1" @click="goToPage(1)" title="Primera página">
+                  <i class="ph ph-caret-double-left"></i>
+                </button>
+                <button type="button" class="btn-page" :disabled="currentPage <= 1" @click="goToPage(currentPage - 1)" title="Página anterior">
+                  <i class="ph ph-caret-left"></i>
+                </button>
+                <span class="page-indicator">
+                  Página <strong>{{ currentPage }}</strong> de <strong>{{ totalPages }}</strong>
+                </span>
+                <button type="button" class="btn-page" :disabled="currentPage >= totalPages" @click="goToPage(currentPage + 1)" title="Página siguiente">
+                  <i class="ph ph-caret-right"></i>
+                </button>
+                <button type="button" class="btn-page" :disabled="currentPage >= totalPages" @click="goToPage(totalPages)" title="Última página">
+                  <i class="ph ph-caret-double-right"></i>
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
 
         <!-- COLUMNA 2: TABLA DE ALERTAS DE STOCK (DEMANDA TOTAL VS STOCK CD) -->
@@ -1985,8 +2019,51 @@ watch(() => route.query.estado, (newEstado) => {
   }
 })
 
+// Paginación server-side para consultas extensas (Históricos / Todos)
+const currentPage = ref(1)
+const pageSize = ref(25)
+const totalItems = ref(0)
+const totalPages = ref(1)
+
+const isServerPaginated = computed(() => {
+  return statusFilter.value !== 'Pendientes'
+})
+
+const paginationFrom = computed(() => {
+  if (totalItems.value === 0) return 0
+  return (currentPage.value - 1) * pageSize.value + 1
+})
+
+const paginationTo = computed(() => {
+  return Math.min(currentPage.value * pageSize.value, totalItems.value)
+})
+
+const goToPage = (p) => {
+  const target = Math.max(1, Math.min(p, totalPages.value))
+  if (target !== currentPage.value) {
+    currentPage.value = target
+    fetchPedidos()
+  }
+}
+
+const onPageSizeChange = () => {
+  currentPage.value = 1
+  fetchPedidos()
+}
+
+let searchDebounceTimer = null
+watch(searchQuery, () => {
+  if (!isServerPaginated.value) return
+  if (searchDebounceTimer) clearTimeout(searchDebounceTimer)
+  searchDebounceTimer = setTimeout(() => {
+    currentPage.value = 1
+    fetchPedidos()
+  }, 350)
+})
+
 watch(statusFilter, (newVal, oldVal) => {
   if (newVal !== oldVal) {
+    currentPage.value = 1
     fetchPedidos()
   }
 })
@@ -2749,14 +2826,37 @@ const fetchPedidos = async () => {
       params.append('estado', 'pendientes')
     } else if (statusFilter.value === 'Historicos') {
       params.append('estado', 'historicos')
-    } else if (statusFilter.value && !['Todos', 'Vinculados', 'NoVinculados'].includes(statusFilter.value)) {
+    } else if (statusFilter.value === 'Vinculados') {
+      params.append('vinculacion', 'vinculados')
+    } else if (statusFilter.value === 'NoVinculados') {
+      params.append('vinculacion', 'no_vinculados')
+    } else if (statusFilter.value && statusFilter.value !== 'Todos') {
       params.append('estado', statusFilter.value)
+    }
+
+    if (isServerPaginated.value) {
+      params.append('page', String(currentPage.value))
+      params.append('limit', String(pageSize.value))
+      if (searchQuery.value && searchQuery.value.trim()) {
+        params.append('search', searchQuery.value.trim())
+      }
     }
 
     const queryString = params.toString() ? `?${params.toString()}` : ''
     const res = await fetch(`/api/pedidos${queryString}`)
     if (res.ok) {
-      pedidos.value = await res.json()
+      const data = await res.json()
+      if (Array.isArray(data)) {
+        pedidos.value = data
+        totalItems.value = data.length
+        totalPages.value = 1
+      } else {
+        pedidos.value = Array.isArray(data.items) ? data.items : []
+        totalItems.value = data.total ?? pedidos.value.length
+        totalPages.value = data.totalPages || 1
+        if (data.page) currentPage.value = data.page
+      }
+
       if (selectedPedido.value) {
         const found = pedidos.value.find(p => p.id === selectedPedido.value.id)
         selectedPedido.value = found || null
@@ -4233,5 +4333,86 @@ th i {
     print-color-adjust: exact !important;
     font-weight: bold !important;
   }
+}
+
+/* Barra de Paginación */
+.pagination-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: var(--bg-window);
+  border-top: 1.5px solid var(--bevel-dark);
+  font-size: 0.85rem;
+}
+
+.pagination-info {
+  color: var(--text-secondary);
+}
+
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.page-size-selector {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--text-secondary);
+}
+
+.page-size-dropdown {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border: 1px solid var(--bevel-dark);
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.page-buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.btn-page {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 0.4rem;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border: 1px solid var(--bevel-dark);
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 700;
+  transition: all 0.15s ease;
+}
+
+.btn-page:hover:not(:disabled) {
+  background: var(--accent-primary);
+  color: white;
+  border-color: var(--accent-primary);
+}
+
+.btn-page:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.page-indicator {
+  padding: 0 0.5rem;
+  color: var(--text-primary);
+  font-size: 0.82rem;
 }
 </style>

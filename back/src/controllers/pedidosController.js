@@ -25,60 +25,87 @@ const determinarEstadoPedido = (items) => {
   return 'Preparando';
 };
 
-// Obtener todos los pedidos con sus productos asociados
+// Obtener todos los pedidos con sus productos asociados (soporta paginación con page/limit)
 exports.obtenerPedidos = async (req, res) => {
   try {
-    const { sucursal, estado } = req.query;
+    const { sucursal, estado, page, limit, search, vinculacion } = req.query;
     const id_ubicacion = req.ubicacionId;
-    const where = { id_ubicacion };
+    const andConditions = [{ id_ubicacion }];
+
     if (sucursal) {
-      where.sucursal = sucursal;
+      andConditions.push({ sucursal });
     }
 
     if (estado) {
       const estadoNorm = String(estado).trim().toLowerCase();
       if (estadoNorm === 'pendientes' || estadoNorm === 'pendiente_todos' || estadoNorm === 'no_enviados') {
         // En vista de pendientes: excluir pedidos enviados o completados
-        where[Op.or] = [
-          { estado: { [Op.notIn]: ['Enviado', 'Completado'] } },
-          { estado: null }
-        ];
+        andConditions.push({
+          [Op.or]: [
+            { estado: { [Op.notIn]: ['Enviado', 'Completado'] } },
+            { estado: null }
+          ]
+        });
       } else if (estadoNorm === 'historicos' || estadoNorm === 'historico') {
         // En vista de históricos: solo enviados o completados
-        where.estado = {
-          [Op.in]: ['Enviado', 'Completado']
-        };
+        andConditions.push({
+          estado: { [Op.in]: ['Enviado', 'Completado'] }
+        });
       } else if (estadoNorm !== 'todos') {
-        where.estado = estado;
+        andConditions.push({ estado });
       }
     }
 
-    const pedidos = await Pedido.findAll({
-      where,
-      include: [
-        {
-          model: ProductoPedido,
-          as: 'items',
-          include: [{
-            model: Producto,
-            as: 'Producto',
-            attributes: ['codigo', 'nombre', 'peso_pieza', 'peso_fraccion', 'peso_unidad', 'tipo_calculo_piezas', 'pesable', 'codigo_barra'],
-            include: [{
-              model: ProductoStock,
-              as: 'Stocks',
-              where: { id_ubicacion },
-              required: false
-            }]
-          }]
-        },
-        {
-          model: PedidoArmadoItem,
-          as: 'ArmadoItems'
-        }
-      ]
-    });
+    if (vinculacion) {
+      const vincNorm = String(vinculacion).trim().toLowerCase();
+      if (vincNorm === 'vinculados') {
+        andConditions.push({
+          wms_orden_egreso: { [Op.and]: [{ [Op.ne]: null }, { [Op.ne]: '' }] }
+        });
+      } else if (vincNorm === 'no_vinculados') {
+        andConditions.push({
+          [Op.or]: [{ wms_orden_egreso: null }, { wms_orden_egreso: '' }]
+        });
+      }
+    }
 
-    const mapped = pedidos.map(p => {
+    if (search && String(search).trim()) {
+      const q = `%${String(search).trim()}%`;
+      andConditions.push({
+        [Op.or]: [
+          { codigo: { [Op.like]: q } },
+          { sucursal: { [Op.like]: q } },
+          { estado: { [Op.like]: q } },
+          { wms_orden_egreso: { [Op.like]: q } }
+        ]
+      });
+    }
+
+    const where = andConditions.length === 1 ? andConditions[0] : { [Op.and]: andConditions };
+
+    const includeConfig = [
+      {
+        model: ProductoPedido,
+        as: 'items',
+        include: [{
+          model: Producto,
+          as: 'Producto',
+          attributes: ['codigo', 'nombre', 'peso_pieza', 'peso_fraccion', 'peso_unidad', 'tipo_calculo_piezas', 'pesable', 'codigo_barra'],
+          include: [{
+            model: ProductoStock,
+            as: 'Stocks',
+            where: { id_ubicacion },
+            required: false
+          }]
+        }]
+      },
+      {
+        model: PedidoArmadoItem,
+        as: 'ArmadoItems'
+      }
+    ];
+
+    const mapPedidos = (list) => list.map(p => {
       const json = p.toJSON();
       if (json.items) {
         json.items = json.items.map(item => {
@@ -92,7 +119,39 @@ exports.obtenerPedidos = async (req, res) => {
       return json;
     });
 
-    res.json(mapped);
+    const isPaginated = page !== undefined || limit !== undefined;
+    if (isPaginated) {
+      const pageNum = Math.max(1, parseInt(page, 10) || 1);
+      const pageSize = Math.min(200, Math.max(1, parseInt(limit, 10) || 25));
+      const offset = (pageNum - 1) * pageSize;
+
+      const [total, pedidos] = await Promise.all([
+        Pedido.count({ where }),
+        Pedido.findAll({
+          where,
+          include: includeConfig,
+          order: [['fecha', 'DESC'], ['id', 'DESC']],
+          limit: pageSize,
+          offset
+        })
+      ]);
+
+      return res.json({
+        items: mapPedidos(pedidos),
+        total,
+        page: pageNum,
+        limit: pageSize,
+        totalPages: Math.ceil(total / pageSize) || 1
+      });
+    }
+
+    const pedidos = await Pedido.findAll({
+      where,
+      include: includeConfig,
+      order: [['fecha', 'DESC'], ['id', 'DESC']]
+    });
+
+    res.json(mapPedidos(pedidos));
   } catch (error) {
     console.error('Error al obtener pedidos:', error);
     res.status(500).json({ error: 'Error al obtener pedidos' });
