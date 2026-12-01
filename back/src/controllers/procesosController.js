@@ -1,4 +1,36 @@
 const { Proceso, Producto, Fraccionado, Usuario, ProductoVencimiento, LogConversion, ProductoStock, Ubicacion, Notificacion, sequelize } = require('../models');
+const wmsService = require('../services/wmsService');
+
+/**
+ * Sincroniza el stock actual desde BlockWMS antes de registrar un procesamiento.
+ * Si BlockWMS no está disponible, registra una advertencia y continúa con el stock local.
+ */
+const sincronizarStockBlockAntesDeProceso = async (id_ubicacion, usuarioEjecutor = 'Proceso') => {
+  try {
+    await wmsService.sincronizarStock(id_ubicacion || 1, usuarioEjecutor);
+  } catch (err) {
+    console.warn('[procesosController] No se pudo sincronizar stock desde BlockWMS antes del proceso:', err.message);
+  }
+};
+
+/**
+ * Emite una notificación si el producto madre queda en 0 kg (o agotado) tras registrar el procesamiento.
+ */
+const notificarSiStockMadreAgotado = async ({ producto, codigo, stockPostProceso, valPesoBruto, id_ubicacion }) => {
+  if (stockPostProceso <= 0.001) {
+    try {
+      await Notificacion.create({
+        mensaje: `⚠️ Stock agotado post-procesamiento: El producto madre "${producto.nombre}" (${codigo}) quedó en ${Math.max(0, stockPostProceso).toFixed(3)} kg tras procesar ${valPesoBruto.toFixed(2)} kg.`,
+        rol: null,
+        tipo: 'warning',
+        origen: 'procesos',
+        id_ubicacion: id_ubicacion || null
+      });
+    } catch (notifErr) {
+      console.error('[procesosController] Error al crear notificación de stock agotado:', notifErr.message);
+    }
+  }
+};
 
 // Obtener todos los procesos (con datos del producto y usuario asociado)
 exports.obtenerProcesos = async (req, res) => {
@@ -57,6 +89,11 @@ exports.obtenerProcesoPorId = async (req, res) => {
 
 // Crear un nuevo proceso
 exports.crearProceso = async (req, res) => {
+  // Actualizar stock desde BlockWMS antes de registrar el procesamiento
+  if (req.body.pendiente !== true && req.body.codigo) {
+    await sincronizarStockBlockAntesDeProceso(req.ubicacionId, req.body.usuario || 'Proceso');
+  }
+
   const transaction = await sequelize.transaction();
   try {
     const {
@@ -290,6 +327,17 @@ exports.crearProceso = async (req, res) => {
       }
     }
 
+    // Notificar si el producto madre queda en 0 kg tras el procesamiento
+    if (req.body.pendiente !== true) {
+      await notificarSiStockMadreAgotado({
+        producto,
+        codigo,
+        stockPostProceso: pStockRecord ? parseFloat(pStockRecord.stock) : 0,
+        valPesoBruto,
+        id_ubicacion
+      });
+    }
+
     res.status(201).json({
       mensaje: 'Proceso registrado y stock actualizado exitosamente',
       proceso: procesoConRelaciones,
@@ -504,6 +552,15 @@ exports.eliminarProceso = async (req, res) => {
 
 // Confirmar un proceso pendiente cargando su peso envasado y ejecutando descuentos de stock
 exports.confirmarProceso = async (req, res) => {
+  try {
+    const preCheck = await Proceso.findByPk(req.params.id, { attributes: ['id', 'id_ubicacion', 'pendiente'] });
+    if (preCheck && preCheck.pendiente) {
+      await sincronizarStockBlockAntesDeProceso(preCheck.id_ubicacion, req.body.usuario || 'Confirmación Proceso');
+    }
+  } catch (e) {
+    // Continuar hacia la validación normal
+  }
+
   const transaction = await sequelize.transaction();
   try {
     const { id } = req.params;
@@ -677,6 +734,15 @@ exports.confirmarProceso = async (req, res) => {
     const piezasRestantes = await ProductoVencimiento.sum('piezas', {
       where: { codigo_producto: proceso.codigo, id_ubicacion: proceso.id_ubicacion }
     }) || 0;
+
+    // Notificar si el producto madre queda en 0 kg tras confirmar el procesamiento
+    await notificarSiStockMadreAgotado({
+      producto,
+      codigo: proceso.codigo,
+      stockPostProceso: pStockRecord ? parseFloat(pStockRecord.stock) : 0,
+      valPesoBruto,
+      id_ubicacion: proceso.id_ubicacion
+    });
 
     res.json({
       mensaje: 'Proceso confirmado y stock descontado exitosamente',
