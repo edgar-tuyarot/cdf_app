@@ -96,13 +96,11 @@
       </div>
     </div>
 
-    <!-- Alertas / Toast Flotante -->
-    <Teleport to="body">
-      <div v-if="alert.show" :class="['alert-box toast-floating-alert animate-fade', alert.type]">
-        <i :class="alert.type === 'error' ? 'ph ph-warning-circle' : 'ph ph-check-circle'"></i>
-        <span>{{ alert.message }}</span>
-      </div>
-    </Teleport>
+    <!-- Alertas Flotantes -->
+    <div v-if="alert.show" :class="['alert-box mb-3 animate-fade', alert.type]">
+      <i :class="alert.type === 'error' ? 'ph ph-warning-circle' : 'ph ph-check-circle'"></i>
+      <span>{{ alert.message }}</span>
+    </div>
 
     <!-- Contenedor Maestro-Detalle -->
     <div class="master-detail-container">
@@ -666,12 +664,6 @@ const onKilosInput = (suc) => {
   if (!suc) return
   if (parseFloat(suc.input_kilos) < 0) {
     suc.input_kilos = 0
-  }
-  if (excedeStockTotal.value) {
-    showAlert(
-      `Se excede el stock disponible (${stockDisponibleProducto.value.toFixed(3)} kg). Asignado entre sucursales: ${totalAsignadoEnTiempoReal.value.toFixed(3)} kg.`,
-      'error'
-    )
   }
 }
 
@@ -1413,14 +1405,5 @@ onMounted(() => {
   border-radius: 4px;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-}
-
-.toast-floating-alert {
-  position: fixed;
-  top: 1rem;
-  right: 1rem;
-  z-index: 9999;
-  max-width: 440px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
 </style>
